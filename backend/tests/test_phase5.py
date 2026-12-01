@@ -65,3 +65,19 @@ def test_sweep_gains_are_logit_minus_random_mean(tiny):
     assert np.isclose(G[1, 0, 0], zv - r["control_logit"][1][0][0], atol=1e-4)
     # the token's own unembedding direction injected at the last block must raise it more than random directions do
     assert G[1, 0, 0] > 0
+
+
+def test_replace_op_and_residual_patch(tiny, ids):
+    """'replace' writes given activations; patching resid_post with another run's values reproduces that run downstream."""
+    from instrumentation.activation_cache import CaptureSpec
+    from instrumentation.interventions import NeuronIntervention, ResidualPatch
+    L, ns, pos = 1, [3, 8], [2, 5]
+    vals = [[1.5, -2.0], [0.25, 4.0]]
+    r = run_forward(tiny, ids, CaptureSpec(layers=[L], points=("act",)), InterventionPlan([NeuronIntervention(L, ns, "replace", positions=pos, values=vals)]))
+    am = r.get("act_mod", L)
+    assert torch.allclose(am[pos][:, ns], torch.tensor(vals), atol=1e-6)
+    # patching every position of resid_post at layer 0 with run B's values makes the rest of the forward equal run B
+    ids_b = (ids + 7) % 512
+    rb = run_forward(tiny, ids_b, CaptureSpec(layers=[0], points=("resid_post",)))
+    patched = run_forward(tiny, ids, None, InterventionPlan(patches=[ResidualPatch(0, list(range(ids.numel())), rb.get("resid_post", 0))]))
+    assert torch.allclose(patched.logits, rb.logits, atol=1e-4)

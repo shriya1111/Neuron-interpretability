@@ -231,3 +231,42 @@ class FacetsRequest(BaseModel):
     templates: list[str] | None = None
     n_random: int = Field(6, ge=2, le=20)
     seed: int = 0
+
+
+class FactIn(BaseModel):
+    prompts: list[str] = Field(..., min_length=1, description="phrasings; each must contain the subject string")
+    subject: str = Field(..., min_length=1)
+    answer: str = Field(..., min_length=1, description="expected answer (its first token is the recall criterion)")
+    wrong_answer: str = Field(..., min_length=1, description="fixed wrong answer for the attribution gradient")
+    made_up: list[str] | None = Field(None, description="made-up subjects; auto-generated with the same token structure if omitted")
+    alternatives: list[str] = Field(default_factory=list)
+    seed: int = 0
+
+
+class RecallFlowRequest(FactIn):
+    mlp_ranges: list[list[int]] | None = None
+
+
+class RecallAttributeRequest(FactIn):
+    positions: Literal["subject", "answer", "subject+answer", "all"] = "answer"
+    layers: list[int] | None = None
+    top: int = Field(300, ge=10, le=2000)
+
+
+class RecallNeuron(BaseModel):
+    layer: int
+    neuron: int
+
+
+class RecallRemovalRequest(FactIn):
+    ranked: list[RecallNeuron] = Field(..., min_length=1)
+    method: Literal["resample", "zero"] = "resample"
+    positions: Literal["subject", "answer", "subject+answer", "all"] = "answer"
+    steps: list[int] | None = None
+    n_random: int = Field(5, ge=0, le=20)
+
+
+class RecallRestoreRequest(FactIn):
+    groups: dict[str, list[RecallNeuron]] = Field(..., min_length=1)
+    method: Literal["resample", "zero"] = "resample"
+    positions: Literal["subject", "answer", "subject+answer", "all"] = "answer"

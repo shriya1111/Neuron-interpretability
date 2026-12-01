@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 import torch
 
 from .hooks import hooks
-from .interventions import InterventionPlan, apply_op, validate
+from .interventions import InterventionPlan, apply_op, resolve_positions, validate
 
 ALL_POINTS = ("resid_pre", "attn_out", "resid_mid", "mlp_in", "gate_pre", "up", "act",
               "mlp_out", "resid_post")
@@ -92,6 +92,22 @@ def run_forward(handle, input_ids: torch.Tensor, capture: CaptureSpec | None = N
                     return (out[0] + delta,) + tuple(out[1:])
                 return out + delta
             hs.forward(site, add_hook)
+
+        for pt in plan.patches:
+            adapter.check_layer(pt.layer)
+            p0 = next(model.parameters())
+            pos = resolve_positions(pt.positions, seq_len)
+            vals = torch.as_tensor(pt.values, dtype=p0.dtype).to(handle.device)
+            if vals.shape != (len(pos), adapter.d_model):
+                raise ValueError(f"patch values must be [{len(pos)}, {adapter.d_model}], got {list(vals.shape)}")
+            site = adapter.mlp(pt.layer).module if pt.site == "mlp_out" else adapter.block(pt.layer)
+
+            def patch_hook(mod, inp, out, pos=pos, vals=vals):
+                o = out[0] if isinstance(out, (tuple, list)) else out
+                o = o.clone()
+                o[0, pos] = vals
+                return (o,) + tuple(out[1:]) if isinstance(out, (tuple, list)) else o
+            hs.forward(site, patch_hook)
 
         if capture:
             for L in layers:

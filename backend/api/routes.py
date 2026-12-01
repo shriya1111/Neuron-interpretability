@@ -684,3 +684,81 @@ def exp_mlp_shrink(req: schemas.ShrinkRequest):
 def exp_facets(req: schemas.FacetsRequest):
     return _submit("facets", req, lambda h, job: concept_facets.run(
         h, get_lens(h), req.target, req.controls, req.templates, req.n_random, seed=req.seed, progress=job.report))
+
+
+# ---------------------------------------------------------------- Phase 6: factual recall lab (Finding 3 / Appendix D)
+
+from experiments import factual_recall  # noqa: E402
+
+RECALL_PRESETS = [
+    {"name": "One Hundred Years of Solitude → García", "subject": "One Hundred Years of Solitude", "answer": "García",
+     "wrong_answer": "Márquez", "alternatives": ["Márquez", "Gabriel"],
+     "prompts": ["The novel One Hundred Years of Solitude was written by Gabriel",
+                 "One Hundred Years of Solitude is a book by the author Gabriel"]},
+    {"name": "Pride and Prejudice → Austen", "subject": "Pride and Prejudice", "answer": "Austen", "wrong_answer": "Eyre",
+     "alternatives": ["Eyre"], "prompts": ["The novel Pride and Prejudice was written by Jane",
+                                            "Pride and Prejudice is a book by the author Jane"]},
+    {"name": "Eiffel Tower → Paris", "subject": "Eiffel Tower", "answer": "Paris", "wrong_answer": "London",
+     "alternatives": ["London", "Rome"], "prompts": ["The Eiffel Tower is located in the city of",
+                                                      "The Eiffel Tower stands in the city of"]},
+    {"name": "pillow → PIL (Python package)", "subject": "pillow", "answer": "PIL", "wrong_answer": "numpy",
+     "alternatives": ["numpy", "cv"], "prompts": ["To read images in Python you install pillow and write: from",
+                                                   "After pip install pillow, the import line is: from"]},
+]
+
+
+def _made_up(h, req) -> list[str]:
+    if req.made_up:
+        return req.made_up
+    mu = factual_recall.suggest_made_up(h, req.prompts[0], req.subject, req.answer, n=6, seed=req.seed)
+    if not mu:
+        raise ValueError("could not generate made-up subjects with the same token structure; pass made_up explicitly")
+    return mu
+
+
+@router.get("/experiments/factual-recall/presets")
+def recall_presets():
+    return {"presets": RECALL_PRESETS}
+
+
+@router.post("/experiments/factual-recall/baseline")
+def recall_baseline(req: schemas.FactIn):
+    h = _handle()
+
+    def go():
+        out = factual_recall.baseline(h, req.prompts, req.answer, req.alternatives)
+        mu = _made_up(h, req)
+        a = factual_recall.answer_token(h.tokenizer, req.answer)
+        out["made_up"] = {p: factual_recall.made_up_prompts(h, p, req.subject, mu, a) for p in req.prompts}
+        out["made_up_subjects"] = mu
+        out["provenance"] = provenance(h, params=req.model_dump())
+        return out
+
+    return _wrap(go)
+
+
+@router.post("/experiments/factual-recall/flow")
+def recall_flow(req: schemas.RecallFlowRequest):
+    return _submit("recall_flow", req, lambda h, job: factual_recall.info_flow(
+        h, get_lens(h), req.prompts[0], req.subject, _made_up(h, req), req.answer, req.mlp_ranges, progress=job.report))
+
+
+@router.post("/experiments/factual-recall/attribute")
+def recall_attribute(req: schemas.RecallAttributeRequest):
+    return _submit("recall_attribute", req, lambda h, job: factual_recall.attribute(
+        h, get_lens(h), req.prompts, req.subject, _made_up(h, req), req.answer, req.wrong_answer, req.layers,
+        req.positions, req.top, progress=job.report))
+
+
+@router.post("/experiments/factual-recall/removal")
+def recall_removal(req: schemas.RecallRemovalRequest):
+    return _submit("recall_removal", req, lambda h, job: factual_recall.progressive_removal(
+        h, req.prompts, req.subject, _made_up(h, req), req.answer, [n.model_dump() for n in req.ranked], req.alternatives,
+        req.method, req.positions, req.steps, req.n_random, req.seed, progress=job.report))
+
+
+@router.post("/experiments/factual-recall/restore")
+def recall_restore(req: schemas.RecallRestoreRequest):
+    return _submit("recall_restore", req, lambda h, job: factual_recall.restore_groups(
+        h, req.prompts, req.subject, _made_up(h, req), req.answer,
+        {k: [n.model_dump() for n in v] for k, v in req.groups.items()}, req.method, req.positions))

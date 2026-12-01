@@ -14,8 +14,8 @@ from typing import Literal
 
 import torch
 
-Op = Literal["zero", "scale", "negate", "set", "add"]
-OPS = ("zero", "scale", "negate", "set", "add")
+Op = Literal["zero", "scale", "negate", "set", "add", "replace"]
+OPS = ("zero", "scale", "negate", "set", "add", "replace")
 
 
 @dataclass
@@ -26,6 +26,7 @@ class NeuronIntervention:
     value: float = 0.0  # factor for "scale", target for "set", delta for "add"
     positions: list[int] | None = None  # None = all positions
     label: str = ""
+    values: list[list[float]] | None = None  # op="replace": one row per selected position, one column per neuron
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -69,6 +70,11 @@ def apply_op(a: torch.Tensor, iv: NeuronIntervention, seq_len: int) -> torch.Ten
         new = torch.full_like(sub, iv.value)
     elif iv.op == "add":
         new = sub + iv.value
+    elif iv.op == "replace":  # e.g. resample ablation: activations from another (made-up subject) prompt
+        v = torch.as_tensor(iv.values, dtype=sub.dtype, device=sub.device)
+        if v.shape != sub.shape[1:]:
+            raise ValueError(f"replace values must have shape [{sub.shape[1]} positions, {sub.shape[2]} neurons], got {list(v.shape)}")
+        new = v.unsqueeze(0).expand_as(sub)
     else:  # pragma: no cover
         raise ValueError(iv.op)
     idx_p = pos.view(-1, 1).expand(-1, len(neu))
@@ -113,9 +119,27 @@ class VectorAdd:
 
 
 @dataclass
+class ResidualPatch:
+    """Overwrite a site's output at given positions with given vectors (activation patching).
+
+    site="resid_post": the residual stream after block L;  site="mlp_out": the MLP output of block L.
+    values: one d_model vector per position.
+    """
+    layer: int
+    positions: list[int]
+    values: list[list[float]] | torch.Tensor
+    site: Literal["mlp_out", "resid_post"] = "resid_post"
+    label: str = ""
+
+    def to_dict(self) -> dict:
+        return {"layer": self.layer, "site": self.site, "positions": self.positions, "label": self.label}
+
+
+@dataclass
 class InterventionPlan:
     neuron_interventions: list[NeuronIntervention] = field(default_factory=list)
     vector_adds: list[VectorAdd] = field(default_factory=list)
+    patches: list[ResidualPatch] = field(default_factory=list)
 
     def by_layer(self) -> dict[int, list[NeuronIntervention]]:
         d: dict[int, list[NeuronIntervention]] = {}
@@ -124,4 +148,4 @@ class InterventionPlan:
         return d
 
     def __bool__(self) -> bool:
-        return bool(self.neuron_interventions or self.vector_adds)
+        return bool(self.neuron_interventions or self.vector_adds or self.patches)
