@@ -359,3 +359,36 @@ At **k = 40**, " García" is no longer top-1 on either phrasing; the new top-1 t
 * **Supported in part:** the attributed neurons, unlike random ones, carry most of the probability.
 * **Paris is still top-1 after 60 removals.** This fact is spread over more neurons than García. A larger k is needed.
 * Results: `data/results/phase6_eiffel_*.json`.
+
+### 2026-12-01 — Appendix C.1: MLP shrink (Qwen3-0.6B, 120 Pile-10k docs, 26,842 tokens)
+
+* **Strongly shrunk directions** (σ(I+M) < 0.1) in the middle layers, 15–85% depth (L5–L23):
+  * **35 in total, median 1 per layer, max 7 (L18).**
+  * L21–L25 have none; L23 has min σ = 0.44.
+* **Paper (Llama-3.1-8B):** 84 in total, median 0–1, max 10.
+* **Readouts:** the J-lens readouts of the shrunk directions are mostly code fragments, rare scripts and whitespace, not
+  concept words.
+* **Verdict: consistent with the paper.**
+  * Each middle-layer MLP cancels only a handful of the 1,024 residual directions.
+  * The cancelled ones are not concept directions.
+  * So a concept written early mostly survives to later layers.
+
+### 2026-12-01 — Appendix C.3: facets of *France* (vs Germany, Italy, Spain, Japan, Brazil; 16 templates)
+
+* **Geometry:** the mean |cos| between the 28 selected neurons (one per layer) is **0.041**, against **0.026 ± 0.001** for
+  random same-layer neurons, about 15 sd above random.
+  * Paper: 0.019–0.043 vs 0.011–0.013.
+  * **Consistent.**
+* **Causal graph:** 9 edges have z > 8. The strongest form a chain of neurons that all read *France / French / 巴黎*:
+  * L7 n1636(−) → L9 n243(−): z = 24
+  * L9 n243(−) → L21 n437(+): **z = 141**
+  * L17 n398(−) → L21 n437(+): z = 72
+  * L7 n1636(−) → L21 n437(+): z = 17
+* **Cross-check with Phase 6:** L21 n437 and L23 n2252 (French · 巴黎) are also among the top neurons attributed for
+  *Eiffel Tower → Paris*. Two independent methods, contrast-selection here and gradient attribution there, find the
+  same neurons.
+* **Facets:** other selected neurons read Germany/German (L4), America (L3), Spain/Portugal (L0). These look like
+  contrast-concept neurons, which is expected from "largest |difference|" selection. Several late ones read code or
+  whitespace.
+* **Own- vs other-facet gain:** not computed yet. It needs facet labels, which you can add in the UI.
+* Results: `data/results/phase5_*.json`.
