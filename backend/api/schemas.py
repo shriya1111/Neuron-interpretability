@@ -196,3 +196,38 @@ class Type2Request(BaseModel):
 class ScanRequest(BaseModel):
     layers: list[int] = Field(..., min_length=1)
     top: int = Field(50, ge=1, le=500)
+
+
+class CrossLayerRequest(BaseModel):
+    word: str = Field(..., min_length=1, description="single-token concept word (leading space added)")
+    prompts: list[str] | None = None
+    strengths: list[float] | None = None
+    n_random: int = Field(3, ge=1, le=20)
+    seed: int = 0
+    extra: dict[str, dict] | None = Field(None, description="extra signed neurons to sweep: {name: {layer, neuron, sign}}")
+    ranks: dict[str, int] | None = Field(None, description="override C.2 rank thresholds (marks the run 'relaxed')")
+    require_sign: bool = True
+    require_gate: bool = True
+
+
+class CrossLayerInspectRequest(BaseModel):
+    prompt: str
+    layer: int
+    vector_layer: int
+    vector_neuron: int
+    sign: Literal["+", "-"] = "+"
+    f: float = 0.25
+    word: str | None = None
+
+
+class ShrinkRequest(BaseModel):
+    n_docs: int = Field(120, ge=4, le=400)
+    seed: int = 0
+
+
+class FacetsRequest(BaseModel):
+    target: str
+    controls: list[str] = Field(..., min_length=1)
+    templates: list[str] | None = None
+    n_random: int = Field(6, ge=2, le=20)
+    seed: int = 0

@@ -645,3 +645,42 @@ def jshare_census():
     s["paper_reference"] = {"high": "19-29%", "middle": "56-81%", "low": "1-21%", "median_ratio": "1.02-1.26",
                             "models": "Llama-3.1-8B-Instruct, Qwen3-8B, Qwen3-14B, OLMo-3-32B"}
     return s
+
+
+# ---------------------------------------------------------------- Phase 5: cross-layer steering, MLP shrink, facets
+
+from experiments import concept_facets, cross_layer, mlp_shrink  # noqa: E402
+
+
+@router.post("/experiments/cross-layer")
+def exp_cross_layer(req: schemas.CrossLayerRequest):
+    return _submit("cross_layer", req, lambda h, job: cross_layer.run_concept(
+        h, get_lens(h), req.word, req.prompts, req.strengths, req.n_random, req.seed, req.extra, req.ranks,
+        req.require_sign, req.require_gate, progress=job.report))
+
+
+@router.post("/experiments/cross-layer/inspect")
+def exp_cross_layer_inspect(req: schemas.CrossLayerInspectRequest):
+    h = _handle()
+
+    def go():
+        h.adapter.check_layer(req.layer)
+        w = h.adapter.output_vector(req.vector_layer, req.vector_neuron).detach().float() * (1 if req.sign == "+" else -1)
+        t = cross_layer.concept_token(h.tokenizer, req.word) if req.word else None
+        out = cross_layer.inspect_injection(h, req.prompt, req.layer, w, req.f, t)
+        out["hooks_remaining"] = _hooks_clean(h)
+        out["provenance"] = provenance(h, prompt=req.prompt, params=req.model_dump())
+        return out
+
+    return _wrap(go)
+
+
+@router.post("/experiments/mlp-shrink")
+def exp_mlp_shrink(req: schemas.ShrinkRequest):
+    return _submit("mlp_shrink", req, lambda h, job: mlp_shrink.run(h, get_lens(h), req.n_docs, req.seed, progress=job.report))
+
+
+@router.post("/experiments/facets")
+def exp_facets(req: schemas.FacetsRequest):
+    return _submit("facets", req, lambda h, job: concept_facets.run(
+        h, get_lens(h), req.target, req.controls, req.templates, req.n_random, seed=req.seed, progress=job.report))
