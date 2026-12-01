@@ -265,3 +265,67 @@ neuron-basis paper reads neurons with it.
 * **Steering on neutral prompts:** setting a = +A raises the + words by 0.14 nats (− words +0.03); setting a = −A'
   lowers the + words by 0.14.
 * **Verdict:** inconclusive overall. The magic concept is causally supported; the annotation concept isn't established.
+
+---
+
+### 2026-12-01 — Appendix C.2 for *moon*: direct neuron found, no indirect neuron → concept dropped by the paper's filter
+
+* **Selection** (layers 3–22; 1,000 candidates = top-50 by |cos| at each of 20 layers):
+  * **L22 n2617(+)** passes the paper's *direct* thresholds (J-lens rank 5, unembedding rank 2, sign and gate checks
+    pass). It reads 火星 · Moon · lunar · Mars · moon.
+  * **No indirect neuron** qualifies, even with relaxed ranks (20/20/30/500); only 2 candidates are kept in total.
+  * The paper needs both kinds, so its filter drops *moon* in Qwen3-0.6B.
+* **Sweep of the direct neuron** (relaxed run, 2 prompts, 3 random directions):
+
+  | f | gain at its own layer (two prompts) |
+  |---|---|
+  | 0.1 | 2.96, 2.07 |
+  | 0.25 | 5.85, 4.35 |
+  | 1 | 10.8, 11.7 |
+
+  * It beats random by more than 1 everywhere. ✓
+  * It is above random at **100% of the layers before the last tenth**, including layers well *before* its own layer.
+  * Mean gain at f = 0.25 = 7.45.
+* **Reading:** the paper predicts that a *direct* neuron should mostly work from its own layer on. Here the direction
+  also raises "moon" when injected 20 layers earlier, which is what the paper says of *indirect* neurons. In this small
+  model, the distinction between direct and indirect neurons is not visible for this concept.
+
+### 2026-12-01 — Appendix D: *One Hundred Years of Solitude → García* (Qwen3-0.6B)
+
+**Setup.**
+* Two phrasings; p(" García") = 0.979 / 0.975 (top-1 on both).
+* 6 auto-generated made-up subjects; all have p < 0.05.
+
+**Information flow (first phrasing).**
+* *Residual copy into made-up prompts:* p stays ≈ 0.97 up to layer 9. It falls to 0.52 at L14 and below 0.1 from L16.
+  So the subject positions stop carrying the answer around layers 11–16.
+* *MLP patching at the subject positions:* replacing **L0–3** gives p → 0.03, and L4–7 gives p → 0.27. Later ranges
+  have no effect there.
+* *MLP patching at the answer position:* only **L20–23** (p → 0.37) and L24–27 (0.62) matter.
+* *J-lens rank of " García" at the last position:* 34 at L0 → 2 by L17 → 1 from L22.
+* This matches the paper's picture:
+  1. early MLPs at the subject build a representation;
+  2. it is moved to the last position by mid-depth;
+  3. late MLPs at the last position write the answer.
+
+**Attribution** (answer position, 2 phrasings).
+* The top 15 neurons are in L18–27, most of them in L27.
+* None of their J-lens readouts contains " García" in the top 20, so **0 neurons are flagged as answer writers**.
+* Visible readouts include:
+  * L27 n1438(+): Greek · Roman · Egyptian (nationality);
+  * L18 n2926(−): cities · городе.
+
+**Progressive removal** (resample ablation at the answer position; 3 matched random sets per k).
+
+| k removed | 0 | 10 | 20 | 30 | **40** | 60 | 100 |
+|---|---|---|---|---|---|---|---|
+| p(García) | 0.977 | 0.835 | 0.436 | 0.151 | **0.042** | 0.009 | 0.001 |
+| random sets | — | 0.978 | 0.977 | 0.977 | 0.978 | 0.977 | 0.980 |
+
+At **k = 40**, " García" is no longer top-1 on either phrasing; the new top-1 tokens are " de" and " M".
+
+**Verdict.**
+* **Supported:** a few dozen neurons, out of 86,016, carry the fact, and matched random removals do nothing.
+* **Not reproduced:** the "answer-writer" path. No top neuron reads out the answer through the J-lens. The answer seems to
+  be written jointly by many neurons whose individual readouts are not the answer.
+* Result file: `data/results/phase6_garcia_qwen3.json`.

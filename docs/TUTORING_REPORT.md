@@ -543,6 +543,51 @@ next to the lens. The Atlas picks them up automatically.
 After two artifact fixes (padding rows, whitespace clusters), the top "two-concept" readouts turned out to be
 **phrase halves** ("control" + "panel"). The scanner surfaces; only the four checks confirm.
 
+## Part M — Phases 5 and 6: cross-layer steering and factual recall
+
+### Step 44. Turn each appendix paragraph into a function with the paper's constants
+* **C.1 → `mlp_shrink.run`:** average $s\,\mathrm{SiLU}'(g)u$ and $s\,\mathrm{SiLU}(g)$ over Pile-10k tokens, form $M$, and
+  take the SVD of $I+M$. Before trusting it, test the single-token version against autograd's Jacobian.
+* **C.2 → `cross_layer.select_neurons` + `sweep`:**
+  * The rank thresholds 6/6/10/500 live in one `PAPER_RANKS` dict.
+  * Anything else is labelled "relaxed (not paper)".
+* **C.3 → `concept_facets.run`:** the graph keeps an edge only when an injection changes a later neuron by z > 8 against random
+  directions. Cosine similarity is reported, but it never draws an edge.
+
+### Step 45. When the paper's filter finds nothing, say so, then relax visibly
+For *moon* in Qwen3-0.6B:
+* **Direct neuron:** L22 n2617(+) passes even the paper's ranks (J-lens 5, unembedding 2).
+* **Indirect neuron:** none passes, so the paper's filter (which needs both) drops the concept.
+* **What we did:** the UI shows that, and a relaxed run (20/20/30/500) is offered and labelled. We did not quietly loosen the rule.
+
+### Step 46. New intervention primitives, each with a test
+* **`replace` op:** writes given activations at given positions. It is what resample ablation needs.
+* **`ResidualPatch`:** overwrites `resid_post` or `mlp_out` with stored vectors.
+* **Test:** patching every position of `resid_post` at layer 0 with run B's values must reproduce run B's logits exactly.
+
+### Step 47. Made-up subjects must match the real subject's tokenization
+* **Problem:** hand-written made-up titles never had the same token count as "One Hundred Years of Solitude".
+* **Fix:** `suggest_made_up` swaps each subject token for a random token of the same kind and keeps only
+  candidates that re-tokenize to the same positions and give p(answer) < 0.05. The rejection reasons are shown in the UI.
+
+### Step 48. Attribution by autograd, verified by finite differences
+* **How:** a `retain_grad()` pre-hook on `down_proj` exposes $\partial(\mathrm{logit}_{ans}-\mathrm{logit}_{wrong})/\partial a$.
+* **Check:** the test compares it with a central difference through the `add` intervention.
+* **Score:** $\Delta a\times$ gradient, the attribution-patching estimate of a resample ablation.
+
+### Step 49. Removal curves always come with matched random sets
+* **Matching:** the random sets have the same size and the same layers as the attributed set.
+* **García result:**
+  * 40 attributed neurons removed at the answer position → " García" is no longer top-1 on both phrasings;
+  * the random sets stay at p ≈ 0.977.
+
+### Step 50. UI: one page per appendix, every number clickable
+* **Steering:**
+  * gain-vs-layer curves with a random ±1 sd band;
+  * click a point → the injected forward pass's top-k.
+* **Facets:** a React Flow graph with editable labels (kept in localStorage, and named as annotations).
+* **Recall:** steps 1–5 as buttons; each long step is a background job with a progress bar and cancel.
+
 ## Part L — Habits that made this work
 
 1. **Read the source, not the docs.** The MLP input and the hook points came from `inspect.getsource`.
@@ -570,3 +615,4 @@ After two artifact fixes (padding rows, whitespace clusters), the top "two-conce
 | Date | Added |
 |---|---|
 | 2026-11-26 | Steps 1–31 (Phases 1–2, J-lens fitting setup) |
+| 2026-12-01 | Steps 44–50 (Phases 5–6: Appendix C and D) |

@@ -10,11 +10,11 @@ import { call } from "@/lib/api";
 import { useLab } from "@/lib/state";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-type Job = { id: string; kind: string; status: string; progress: number; message: string; error: string | null; result: any };
+export type Job = { id: string; kind: string; status: string; progress: number; message: string; error: string | null; result: any };
 const STATUS_COLOR: Record<string, string> = { supported: "var(--ok)", contradicted: "var(--bad)", inconclusive: "var(--warn)", insufficient_data: "var(--muted)" };
 
 /** Submit a background experiment and poll it. */
-function useJob(backend: string) {
+export function useJob(backend: string) {
   const [job, setJob] = useState<Job | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -37,7 +37,7 @@ function useJob(backend: string) {
   return { job, err, start, cancel };
 }
 
-function JobBar({ job, cancel }: { job: Job | null; cancel: () => void }) {
+export function JobBar({ job, cancel }: { job: Job | null; cancel: () => void }) {
   if (!job) return null;
   const running = job.status === "running" || job.status === "queued";
   return (

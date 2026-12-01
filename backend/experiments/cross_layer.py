@@ -123,6 +123,7 @@ def sweep(handle, t: int, vectors: dict[str, torch.Tensor], prompts: list[str] |
     last = ad.n_layers - 1
     out = {name: np.zeros((len(layers), len(strengths), len(prompts))) for name in vectors}
     ctrl = np.zeros((len(layers), len(strengths), len(prompts)))
+    ctrl_sd = np.zeros((len(layers), len(strengths), len(prompts)))
     base_logit = np.zeros(len(prompts))
     refs = []
     total = len(prompts) * len(layers) * len(strengths) * (len(vectors) + n_random)
@@ -141,6 +142,7 @@ def sweep(handle, t: int, vectors: dict[str, torch.Tensor], prompts: list[str] |
                     return float(run_forward(handle, ids, None, plan).logits[-1, t])
                 cs = [logit_with(r) for r in rnd]
                 ctrl[li, fi, pi] = float(np.mean(cs))
+                ctrl_sd[li, fi, pi] = float(np.std(cs, ddof=1)) if len(cs) > 1 else 0.0
                 for name, v in vectors.items():
                     out[name][li, fi, pi] = logit_with(v)
                 done += n_random + len(vectors)
@@ -148,7 +150,7 @@ def sweep(handle, t: int, vectors: dict[str, torch.Tensor], prompts: list[str] |
                     progress(done / total, f"prompt {pi + 1}/{len(prompts)}, layer {L}, f={f}")
     gains = {name: (out[name] - ctrl).tolist() for name in vectors}
     return {"layers": layers, "strengths": strengths, "prompts": prompts, "ref_norms": refs, "baseline_logit": base_logit.tolist(),
-            "control_logit": ctrl.tolist(), "logit": {k: v.tolist() for k, v in out.items()}, "gain": gains, "n_random": n_random}
+            "control_logit": ctrl.tolist(), "control_logit_sd": ctrl_sd.tolist(), "logit": {k: v.tolist() for k, v in out.items()}, "gain": gains, "n_random": n_random}
 
 
 def run_concept(handle, lens, word: str, prompts: list[str] | None = None, strengths: list[float] | None = None,

@@ -14,8 +14,8 @@ export const NAV = [
   { href: "/lenses", label: "Vocabulary Lenses", phase: 3, status: "built" },
   { href: "/polysemanticity", label: "Polysemanticity Lab", phase: 4, status: "built" },
   { href: "/weights", label: "Weight Editor", phase: 8, status: "built" },
-  { href: "/steering", label: "Cross-Layer Steering", phase: 5, status: "planned" },
-  { href: "/recall", label: "Factual Recall Lab", phase: 6, status: "planned" },
+  { href: "/steering", label: "Cross-Layer Steering", phase: 5, status: "built" },
+  { href: "/recall", label: "Factual Recall Lab", phase: 6, status: "built" },
   { href: "/custom", label: "Custom Experiments", phase: 7, status: "planned" },
   { href: "/history", label: "Experiment History", phase: 7, status: "planned" },
 ];
