@@ -329,3 +329,33 @@ At **k = 40**, " García" is no longer top-1 on either phrasing; the new top-1 t
 * **Not reproduced:** the "answer-writer" path. No top neuron reads out the answer through the J-lens. The answer seems to
   be written jointly by many neurons whose individual readouts are not the answer.
 * Result file: `data/results/phase6_garcia_qwen3.json`.
+
+### 2026-12-01 — Appendix D: *Eiffel Tower → Paris* (Qwen3-0.6B, run through the UI)
+
+**Setup.** Two phrasings; p(" Paris") = 0.912 / 0.979.
+
+**Information flow.**
+* The subject positions carry the answer until about L6; it then falls steadily and reaches about 0 by L20.
+* MLPs L0–3 at the subject positions are necessary (p → ≈ 0 when patched).
+* At the answer position, only L20–23 matter (p → 0.21).
+* The J-lens rank of " Paris" jumps to 1 at L20.
+
+**Attribution** (answer position).
+* Top neurons:
+  * L23 n2252(−): French · 巴黎 · Claude
+  * L21 n437(+): 法国 · French · 巴黎
+  * L20 n551(−): Kazakhstan · Москов · İstanbul
+* These are clearly about the answer: France, and Paris in Chinese. But the exact token " Paris" is not in any top-20 readout,
+  so there are 0 automatic "answer writers". The exact-token criterion is stricter than the paper's reading by eye.
+
+**Progressive removal** (resample ablation at the answer position).
+
+| k removed | 0 | 5 | 10 | 20 | 40 | 60 |
+|---|---|---|---|---|---|---|
+| p(Paris) | 0.945 | 0.605 | 0.553 | 0.481 | 0.275 | 0.227 |
+| random sets | — | 0.945 | 0.946 | 0.946 | 0.947 | 0.945 |
+
+**Verdict.**
+* **Supported in part:** the attributed neurons, unlike random ones, carry most of the probability.
+* **Paris is still top-1 after 60 removals.** This fact is spread over more neurons than García. A larger k is needed.
+* Results: `data/results/phase6_eiffel_*.json`.

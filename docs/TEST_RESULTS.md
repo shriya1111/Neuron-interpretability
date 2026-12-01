@@ -182,3 +182,31 @@ tests/test_real_model.py::test_api_concurrent_requests PASSED
 ============================= 57 passed in 11.46s ==============================
 ```
 </details>
+
+## Phases 5–6 — 2026-12-01
+
+Command: `cd backend && pytest -q` (Qwen3-0.6B cached, CPU). **154 passed, 0 failed.**
+
+| New check | Result |
+|---|---|
+| Single-token C.1 MLP map == autograd Jacobian (1/rms fixed) | atol 1e-8 (float64) |
+| SiLU′ == autograd | atol 1e-12 |
+| One sweep cell recomputed by hand == `sweep()`; own unembedding direction at the last block beats random | yes |
+| `replace` op writes the given activations at the given positions only | atol 1e-6 |
+| Patching every position of `resid_post` at L0 with run B's values reproduces run B's logits | atol 1e-4 |
+| Attribution gradient (down_proj pre-hook, autograd) == central finite difference through `add` | rtol 2e-2 (all 3 architectures) |
+| Subject positions from offsets decode back to the subject; auto made-up subjects pass token-count and p < 0.05 checks (real model) | yes |
+| Removing 0 neurons, or restoring all groups, gives the baseline exactly; step-5 "all removed" == step-4 point | atol 1e-6 |
+
+**Regression found and fixed.** The logit lens's `bottom_by_score` list could select masked padding rows, whose
+score is −inf. JSON then fails with "Out of range float" (`/lens/logit`, `kind: neuron`). This was a side effect of the
+padding-row fix. Bottom tokens are now chosen with padding masked on that side too, and `test_phase2_api` covers it.
+
+**UI end-to-end check.** Headless Chromium was run against the local backend with Qwen3-0.6B. No page errors.
+* **`/steering`:**
+  * The relaxed *moon* sweep plots 28 points per curve with the random ±1 sd band.
+  * Clicking L10 opens the injected top-k: p(" moon") goes from 1.2e-4 to 1.2e-3, rank 755 → 50.
+* **`/recall`:**
+  * The Eiffel preset runs all five steps through the UI's background jobs.
+  * Step 1 auto-fills the made-up subjects.
+  * The flow, attribution, removal and restore views render.

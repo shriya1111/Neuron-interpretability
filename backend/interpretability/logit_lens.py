@@ -65,13 +65,16 @@ def direction_readout(tokenizer, adapter, v: torch.Tensor, k: int = 20, targets:
             cc[nv:] = -float("inf")
         top = ss.topk(k)
         topc = cc.topk(k)
+        bot = -ss
+        if nv < bot.shape[0]:
+            bot[nv:] = -float("inf")
         return {
             "top_by_score": [dict(metrics.token_info(tokenizer, i), score=float(ss[i]), cosine=float(cc[i]), rank=r + 1)
                              for r, i in enumerate(top.indices.tolist())],
             "top_by_cosine": [dict(metrics.token_info(tokenizer, i), score=float(ss[i]), cosine=float(cc[i]), rank=r + 1)
                               for r, i in enumerate(topc.indices.tolist())],
             "bottom_by_score": [dict(metrics.token_info(tokenizer, i), score=float(ss[i]), cosine=float(cc[i]))
-                                for i in (-ss).topk(k).indices.tolist()],
+                                for i in bot.topk(k).indices.tolist()],
             "targets": [dict(metrics.token_info(tokenizer, t), score=float(ss[t]), cosine=float(cc[t]),
                              rank_by_score=_rank_of(ss, t), rank_by_cosine=_rank_of(cc, t)) for t in (targets or [])],
         }
