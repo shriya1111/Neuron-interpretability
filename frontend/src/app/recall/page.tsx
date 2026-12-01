@@ -135,7 +135,7 @@ export default function Recall() {
           neurons by (activation on the real subject − on made-up subjects) × gradient of (answer − wrong) logit; removal replaces their activations with the made-up
           ones until the answer stops being top-1; matched random neurons show what removal of the same number does by chance.</Learn>}
         {base && <Section title={`1 · Baseline: "${showTok(base.answer_token.text)}"`}>
-          <table className="w-full text-[12px]"><thead><tr className="text-muted text-left"><th>phrasing</th><th>p(answer)</th><th>rank</th><th>log p(full answer)</th><th>top-5</th></tr></thead>
+          <table className="w-full text-[12px] [&_td]:pr-3 [&_th]:pr-3"><thead><tr className="text-muted text-left"><th>phrasing</th><th>p(answer)</th><th>rank</th><th>log p(full answer)</th><th>top-5</th></tr></thead>
             <tbody>{base.phrasings.map((p: any, i: number) => <tr key={i} className="border-t border-line">
               <td>{p.prompt}</td><td className="num">{fmt(p.answer_prob, 3)}</td><td className="num" style={{ color: p.answer_is_top1 ? "var(--ok)" : "var(--bad)" }}>{p.answer_rank}</td>
               <td className="num">{fmt(p.full_answer_logprob, 2)}</td><td>{p.top_k.slice(0, 5).map((t: any) => `${showTok(t.text)} ${fmt(t.prob, 2)}`).join(" · ")}</td></tr>)}</tbody></table>
@@ -147,7 +147,7 @@ export default function Recall() {
         </Section>}
         {F && flowPlots && <Section title="2 · Information flow (first phrasing)">
           <div className="text-[12px] font-medium">Copying the real subject&apos;s residual stream into a made-up-subject prompt</div>
-          <Plot height={220} data={flowPlots.copy} layout={{ xaxis: { title: { text: "copied after layer" } }, yaxis: { title: { text: "p(answer)" }, range: [0, 1] } }} />
+          <Plot height={220} data={flowPlots.copy} layout={{ xaxis: { title: { text: "copied after layer" } }, yaxis: { title: { text: "p(answer)" }, range: [0, 1] }, legend: { orientation: "h", y: 1.15 } }} />
           <div className="text-[11px] text-muted">Where the curve falls, the answer is no longer carried at the subject positions, so it must already have moved on to later positions.</div>
           <div className="text-[12px] font-medium mt-1">Replacing MLP outputs of a layer range with made-up-subject outputs</div>
           <Plot height={220} data={flowPlots.mlp} layout={{ barmode: "group", yaxis: { title: { text: "p(answer)" }, range: [0, 1] } }} />
@@ -155,7 +155,7 @@ export default function Recall() {
           <Plot height={200} data={flowPlots.jl} layout={{ yaxis: { type: "log", autorange: "reversed", title: { text: "rank (log)" } }, xaxis: { title: { text: "layer" } } }} />
         </Section>}
         {R && remPlot && <Section title="4 · Progressive removal">
-          <Plot height={260} data={remPlot} layout={{ xaxis: { type: "log", title: { text: "neurons removed (k, ranked by attribution)" } }, yaxis: { title: { text: "mean p(answer)" }, range: [0, 1] } }} />
+          <Plot height={260} data={remPlot} layout={{ xaxis: { type: "log", title: { text: "neurons removed (k, ranked by attribution)" } }, yaxis: { title: { text: "mean p(answer)" }, range: [0, 1] }, legend: { orientation: "h", y: 1.15 } }} />
           <KV k="answer no longer top-1 on every phrasing at" v={R.first_k_removed_on_all_phrasings ? `k = ${R.first_k_removed_on_all_phrasings}` : "not reached"} />
           <div className="text-[11px] text-muted">{R.method} ablation at {R.positions} positions · pink markers: answer not top-1 on any phrasing · {R.note}</div>
           <Expand label="top-1 predictions at each k">{R.curve.map((c: any) => <div key={c.k} className="text-[11px]">k={c.k}: {c.phrasings.map((p: any) => showTok(p.top1)).join(" | ")}
