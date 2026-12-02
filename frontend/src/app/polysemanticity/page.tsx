@@ -9,6 +9,7 @@ import { useNeuronHover } from "@/components/NeuronHover";
 import { ScanView, Type2View, Type3View } from "@/components/PolyViews";
 import { call, Tok, TopK } from "@/lib/api";
 import { useLab } from "@/lib/state";
+import { ColorKey, Fill, K, Line } from "@/components/ColorKey";
 
 type Ctx = { label: string; prompt: string; target: string };
 type Stats = { logit: number; logprob: number; prob: number; rank: number };
@@ -60,6 +61,8 @@ function Type1View() {
 
   return (
     <Workspace
+      legend={<ColorKey items={[K.verdict, K.activation, K.gateClosed, K.selected,
+        [<span key="h" className="flex gap-1 items-center"><Fill c="#94a3b8" /><Line c="#ef4444" /></span>, "Control histograms: bars = effect of random directions; the line = this neuron's effect. Far outside the bars = real effect."]]} />}
       left={<>
         <ModelPanel />
         <Section title="Type 1 — contexts (same target, unrelated topics)">

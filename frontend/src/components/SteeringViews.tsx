@@ -11,6 +11,7 @@ import { Workspace } from "./Shell";
 import { Btn, ErrorBox, Expand, fmt, KV, Learn, Section, showTok, TopKTable } from "./ui";
 import { call } from "@/lib/api";
 import { useLab } from "@/lib/state";
+import { ColorKey, Fill, Line, Scale } from "./ColorKey";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -101,6 +102,13 @@ export function CrossLayerView() {
 
   return (
     <Workspace
+      legend={<ColorKey items={[
+        [<Fill key="b" c="rgba(128,128,128,0.25)" />, "Grey band: ±1 standard deviation of the random directions. A curve inside it is indistinguishable from chance."],
+        [<Line key="m" c="gray" dash="dot" />, "Horizontal dotted line: the random mean (gain 0)."],
+        [<span key="c" className="flex gap-1 items-center"><Line c="#2f6fdf" /><Line c="#d9622b" /><Line c="#2f9e6a" /></span>, "Coloured curves: one per neuron (direct, indirect, extras); the legend under the chart names them."],
+        [<Line key="o" c="#2f6fdf" dash="dot" />, "Vertical dotted line in a curve's colour: that neuron's own layer."],
+        [<Line key="t" c="gray" dash="dash" />, "Vertical dashed grey line: start of the last tenth of depth (excluded from the 'before' summary)."],
+      ]} />}
       left={<>
         <ModelPanel />
         <Section title="Concept">
@@ -189,6 +197,10 @@ export function ShrinkView() {
   const row = r && sel !== null ? r.layers[sel] : null;
   return (
     <Workspace
+      legend={<ColorKey items={[
+        [<Fill key="b" c="#2f6fdf" />, "Blue bars: number of strongly shrunk directions (σ < 0.1) in that layer. Click a bar for their readouts."],
+        [<Line key="l" c="#d9622b" />, "Orange line: the smallest singular value of I + M (right axis). Near 0 = some direction is almost erased."],
+      ]} />}
       left={<>
         <ModelPanel />
         <Section title="Average MLP map (Appendix C.1)">
@@ -282,6 +294,10 @@ export function FacetsView() {
 
   return (
     <Workspace
+      legend={<ColorKey items={[
+        [<span key="e" className="flex gap-1 items-center"><Line c="#2f9e6a" /><Line c="#c2417a" /></span>, "Graph arrows: green = injecting the source neuron's direction raises the target neuron; pink = lowers it. Thicker = larger z. Only z > 8 is drawn."],
+        [<Scale key="h" stops={["#1d4ed8", "#f5f5f5", "#c2410c"]} labels={["lowers", "raises"]} />, "Heat map: z-score of each injection's effect on each later neuron (row = injected, column = affected); white = no effect beyond random."],
+      ]} />}
       left={<>
         <ModelPanel />
         <Section title="Concept facets (Appendix C.3)">
@@ -314,7 +330,7 @@ export function FacetsView() {
           <div className="text-[11px] text-muted">paper: {r.paper_reference}</div>
         </Section>}
         {r && <Section title="Activation effect z (row: injected neuron → column: later neuron)">
-          <Plot height={300} data={[{ z: r.activation_z, type: "heatmap", colorscale: "RdBu", reversescale: true, zmid: 0,
+          <Plot height={300} data={[{ z: r.activation_z, type: "heatmap", colorscale: [[0, "#1d4ed8"], [0.5, "#f5f5f5"], [1, "#c2410c"]], zmid: 0,
             x: r.neurons.map((c: any) => `L${c.layer}`), y: r.neurons.map((c: any) => `L${c.layer}`) }]} layout={{ yaxis: { autorange: "reversed" } }} />
         </Section>}
         {!r && <Learn>Results appear when the job finishes.</Learn>}

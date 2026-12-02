@@ -9,6 +9,7 @@ import { Workspace } from "@/components/Shell";
 import { Btn, ErrorBox, fmt, Learn, Section, showTok, TokenStrip, TopKTable } from "@/components/ui";
 import { call, Tok, TopK } from "@/lib/api";
 import { useLab } from "@/lib/state";
+import { ColorKey, Fill, K, Line, Text } from "@/components/ColorKey";
 
 type Row = { id: number; text: string; score: number; cosine: number; rank?: number };
 type Side = { top_by_score: Row[]; top_by_cosine: Row[]; bottom_by_score: Row[];
@@ -62,6 +63,14 @@ export default function Lenses() {
 
   return (
     <Workspace
+      legend={<ColorKey items={[
+        K.selected,
+        [<span key="s"><Text c="var(--pos)" t="+w" /> / <Text c="var(--neg)" t="−w" /></span>, "Neuron readout tables: orange = tokens the neuron promotes when its activation is positive (+w); blue = when it is negative (−w)."],
+        K.jshareClass,
+        [<span key="h" className="flex gap-1 items-center"><Fill c="#94a3b8" /><Line c="#ef4444" /><Line c="#64748b" dash="dot" /></span>, "J-share histogram: grey bars = random directions, red line = this neuron, dotted lines = the random 1st and 99th percentiles."],
+        [<span key="v" className="flex gap-1 items-center"><Line c="#64748b" /><Line c="#22c55e" /><Line c="#ef4444" /></span>, "Vector plot: grey = w, green = the part explained by vocabulary directions, red = the unexplained remainder."],
+        [<span key="c" className="flex gap-1"><Fill c="#16a34a" /><Fill c="#cbd5e1" /><Fill c="#dc2626" /></span>, "Census bars: share of neurons per layer that are high (green), middle (light grey) or low (red) J-share."],
+      ]} />}
       left={<>
         <ModelPanel />
         <Section title="Lens">

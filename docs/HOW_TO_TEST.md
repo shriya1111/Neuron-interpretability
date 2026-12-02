@@ -36,6 +36,8 @@ Then open http://localhost:3000.
 * **learning / research** (top right): learning mode shows the blue explanation boxes; research mode hides them.
 * **Long experiments** run as background jobs. They show a progress bar with **cancel**, and you can leave the page
   section and come back.
+* **Colour key:** every page that uses colour has a *Colour key* box at the bottom of its middle column (on the
+  Atlas, at the bottom of the page). It explains each colour, line style and symbol on that page.
 * **WEIGHTS MODIFIED banner:** if you edited weights in the Weight Editor, every page is computing on the edited model
   until you revert.
 

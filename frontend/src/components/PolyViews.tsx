@@ -8,6 +8,7 @@ import { Workspace } from "./Shell";
 import { Btn, ErrorBox, Expand, fmt, KV, Learn, Section, showTok } from "./ui";
 import { call } from "@/lib/api";
 import { useLab } from "@/lib/state";
+import { ColorKey, K, Ring, Text } from "./ColorKey";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export type Job = { id: string; kind: string; status: string; progress: number; message: string; error: string | null; result: any };
@@ -80,6 +81,8 @@ export function Type3View() {
   });
   return (
     <Workspace
+      legend={<ColorKey items={[K.verdict,
+        [<Ring key="w" c="var(--warn)" />, "Word chips with an amber border are word pieces (continuations such as \"orm\"), not whole words. Check 4 fails if more than half of the affected words are pieces."]]} />}
       left={<>
         <ModelPanel />
         {arch && <Section title="Signed direction">
@@ -157,6 +160,8 @@ export function Type2View() {
     ...(paper ? {} : { n_contexts: 6, n_random_dirs: 10 }) });
   return (
     <Workspace
+      legend={<ColorKey items={[K.verdict,
+        [<span key="s"><Text c="var(--pos)" t="+" /> / <Text c="var(--neg)" t="−" /></span>, "Steering table: orange = effect on the + side's words, blue = effect on the − side's words."]]} />}
       left={<>
         <ModelPanel />
         {arch && <Section title="Neuron">
@@ -214,6 +219,7 @@ export function ScanView() {
   const r = job?.status === "done" ? job.result : null;
   return (
     <Workspace
+      legend={<ColorKey items={[[<Ring key="r" />, "Hover a row for the neuron's Atlas card; click it to make it the current neuron (then test it in the Type 3 tab)."]]} />}
       left={<>
         <ModelPanel />
         <Section title="Exploratory Type 3 scanner">

@@ -9,6 +9,7 @@ import { Workspace } from "@/components/Shell";
 import { Btn, ErrorBox, Expand, fmt, KV, Learn, Section, showTok, TokenStrip, TopKTable } from "@/components/ui";
 import { call, InspectResp, Intervention, InterventionResp, Op } from "@/lib/api";
 import { useDebounced, useLab } from "@/lib/state";
+import { ColorKey, Fill, K, Text } from "@/components/ColorKey";
 
 type Edit = { op: Op; value: number } | null;
 
@@ -68,6 +69,12 @@ export default function Microscope() {
 
   return (
     <Workspace
+      legend={<ColorKey items={[
+        K.activation, K.gateClosed, K.selected,
+        [<span key="b" className="flex gap-1"><Fill c="#f97316" /><Fill c="#3b82f6" /><Fill c="#9ca3af" /></span>, "Activation-across-tokens bars: orange = positive with the gate open, blue = negative with the gate open, grey = gate closed. The line is the gate value g·x (right axis)."],
+        K.posNegText,
+        [<Text key="d" c="var(--pos)" t="Δ" />, "In the baseline-vs-modified table, orange Δ log-prob = the token became more likely after the edit, blue = less likely."],
+      ]} />}
       left={<>
         <ModelPanel />
         <Section title="Prompt">

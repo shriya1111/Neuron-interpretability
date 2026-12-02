@@ -10,6 +10,7 @@ import { Workspace } from "@/components/Shell";
 import { Btn, ErrorBox, Expand, fmt, KV, Learn, Section, showTok, TokenStrip, TopKTable } from "@/components/ui";
 import { call, InferenceResp } from "@/lib/api";
 import { useLab } from "@/lib/state";
+import { ColorKey, K, Ring, Scale } from "@/components/ColorKey";
 
 const METRICS = {
   resid_post_norm: "‖resid_post‖", mlp_out_norm: "‖MLP out‖", attn_out_norm: "‖attn out‖",
@@ -55,6 +56,13 @@ export default function Explorer() {
 
   return (
     <Workspace
+      legend={<ColorKey items={[
+        K.selected,
+        [<Scale key="v" stops={["#440154", "#21918c", "#fde725"]} labels={["low", "high"]} />, "Layer × token heat map: dark purple = small value of the chosen metric, yellow = large (log10 scale if ticked). Hover a cell for the exact number."],
+        [<Scale key="b" stops={["#ffffff", "#08306b"]} labels={["0", "1"]} />, "Attention pattern: how much each query token (row) attends to each earlier key token (column); white 0, dark blue 1. Each row sums to 1."],
+        [<Ring key="r" />, "Architecture graph: the highlighted block is the selected layer."],
+        K.posNegText,
+      ]} />}
       left={<>
         <ModelPanel />
         <Section title="Prompt">

@@ -9,6 +9,7 @@ import Plot from "@/components/Plot";
 import { Btn, ErrorBox, fmt, KV, Learn, showTok } from "@/components/ui";
 import { call, InterventionResp } from "@/lib/api";
 import { useLab } from "@/lib/state";
+import { ColorKey, Fill, K, Line, Ring, Scale, Text } from "@/components/ColorKey";
 
 type Firing = { doc: number; position: number; domain: string; tokens: string[]; peak_index: number; activation: number; prefix_token_ids: number[] };
 type Side = { firings: Firing[]; n_open: number; fire_rate: number; threshold_q999: number; threshold_q999_excl_pos0: number;
@@ -258,6 +259,15 @@ export default function Atlas() {
             <td className="font-mono" style={{ color: "var(--neg)" }}>{r.writes_neg.map(showTok).join(" ")}</td></tr>)}</tbody>
         </table>
       </div>}
+      <div className="mt-6 max-w-[900px]"><ColorKey items={[
+        [<Scale key="l" stops={["hsl(250,70%,88%)", "hsl(250,70%,33%)"]} labels={["rare", "often"]} />, "Layer strip: each block is one layer, each dot one neuron. Darker = the neuron fires more often on Pile-10k (log scale, from 1 in a million to always). The hue only shifts from violet (early layers) to teal (late layers) to tell layers apart."],
+        [<span key="s" className="flex gap-1"><Ring c="#ef4444" /><Fill c="#ef4444" /></span>, "Red box = selected layer; red dot = selected neuron."],
+        [<span key="f" className="flex gap-1"><Fill c="color-mix(in srgb, var(--pos) 45%, transparent)" /><Fill c="color-mix(in srgb, var(--neg) 45%, transparent)" /></span>, "Firing contexts: the highlighted token is where the neuron fired most. Orange = a strong positive firing (adds +w), blue = a strong negative firing (adds −w)."],
+        [<span key="w"><Text c="var(--pos)" t="+w" /> / <Text c="var(--neg)" t="−w" /></span>, "Tokens written: orange = what the neuron promotes when it fires positively, blue = when it fires negatively (chip borders and table columns use the same colours)."],
+        [<span key="d" className="flex gap-1"><Fill c="#f97316" /><Fill c="#3b82f6" /></span>, "Pile-domain bars: share of strong + (orange) or − (blue) firings in each source domain."],
+        K.jshareClass,
+        [<span key="h" className="flex gap-1 items-center"><Fill c="#94a3b8" /><Line c="#ef4444" /><Line c="#64748b" dash="dot" /></span>, "J-share histogram: grey = random directions, red = this neuron, dotted = random 1st/99th percentiles."],
+      ]} /></div>
     </div>
   );
 }

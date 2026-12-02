@@ -9,6 +9,7 @@ import { Workspace } from "@/components/Shell";
 import { Btn, ErrorBox, Expand, fmt, KV, Learn, Section, showTok } from "@/components/ui";
 import { call } from "@/lib/api";
 import { useLab } from "@/lib/state";
+import { ColorKey, Fill, Line, Text } from "@/components/ColorKey";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -96,6 +97,14 @@ export default function Recall() {
 
   return (
     <Workspace
+      legend={<ColorKey items={[
+        [<span key="r"><Text c="var(--ok)" t="1" /> / <Text c="var(--bad)" t="3" /></span>, "Answer rank: green = the answer is the top prediction (recalled), red = it is not."],
+        [<Text key="w" c="var(--ok)" t="Paris" />, "Green readout in the attribution table: an \"answer writer\" — the answer token is in the neuron's J-lens top 20."],
+        [<span key="m" className="flex gap-1"><Fill c="#2f6fdf" /><Fill c="#d9622b" /></span>, "MLP patching bars: blue = patched at the subject tokens, orange = patched at the answer position. Low bar = those MLPs were needed."],
+        [<Line key="j" c="#9b51e0" />, "Purple line: J-lens rank of the answer at the last position (lower = more readable; log scale)."],
+        [<span key="p" className="flex gap-1"><Fill c="#2f6fdf" /><Fill c="#c2417a" /></span>, "Removal markers: blue = the answer is still top-1 on at least one phrasing; pink = it is no longer top-1 on any phrasing."],
+        [<Line key="g" c="gray" dash="dot" />, "Grey dotted lines: references — the real prompt (flow chart) or matched random neurons (removal chart)."],
+      ]} />}
       left={<>
         <ModelPanel />
         <Section title="Fact">

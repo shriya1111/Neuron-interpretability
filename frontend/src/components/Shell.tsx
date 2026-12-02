@@ -91,11 +91,11 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 /** Three-panel workspace: left = controls, center = visualizations, right = numbers. */
-export function Workspace({ left, center, right }: { left: ReactNode; center: ReactNode; right: ReactNode }) {
+export function Workspace({ left, center, right, legend }: { left: ReactNode; center: ReactNode; right: ReactNode; legend?: ReactNode }) {
   return (
     <div className="h-full grid grid-cols-[300px_minmax(0,1fr)_380px]">
       <aside className="border-r border-line overflow-y-auto p-2 flex flex-col gap-2">{left}</aside>
-      <div className="overflow-y-auto p-2 flex flex-col gap-2">{center}</div>
+      <div className="overflow-y-auto p-2 flex flex-col gap-2">{center}{legend && <div className="mt-auto pt-2">{legend}</div>}</div>
       <aside className="border-l border-line overflow-y-auto p-2 flex flex-col gap-2">{right}</aside>
     </div>
   );

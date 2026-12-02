@@ -6,6 +6,7 @@ import { Workspace } from "@/components/Shell";
 import { Btn, ErrorBox, Expand, fmt, KV, Learn, Section, showTok, TopKTable } from "@/components/ui";
 import { call, DeltaRow, TopK } from "@/lib/api";
 import { useLab } from "@/lib/state";
+import { ColorKey, Text } from "@/components/ColorKey";
 
 type Edit = { id: number; kind: string; layer: number; neurons: number[]; params: Record<string, unknown>; created_utc: string;
   touches: string[]; checksum_before: string; checksum_after: string };
@@ -106,6 +107,10 @@ export default function Weights() {
 
   return (
     <Workspace
+      legend={<ColorKey items={[
+        [<span key="n"><Text c="var(--bad)" t="+0.01" /> / <Text c="var(--ok)" t="−0.01" /></span>, "Held-out Δ mean NLL: red = the edited model predicts ordinary text worse (higher loss), green = better or unchanged."],
+        [<Text key="b" c="var(--bad)" t="WEIGHTS MODIFIED" />, "The red banner at the top of every page means all pages are computing on the edited model until you revert."],
+      ]} />}
       left={<>
         <ModelPanel />
         {arch && <Section title="New weight edit">
