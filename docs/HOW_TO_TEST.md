@@ -114,6 +114,8 @@ Then open http://localhost:3000.
 
 ## 3. Neuron Microscope (`/microscope`) — one neuron in detail
 
+> Every button, chart and number on this page is explained in [MICROSCOPE_EXPLAINED.md](MICROSCOPE_EXPLAINED.md).
+
 Setup:
 * prompt `The Eiffel Tower is located in the city of`;
 * layer **23**, neuron **2252**;

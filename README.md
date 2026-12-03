@@ -20,6 +20,7 @@ features and tests, plus a lab notebook of findings.
 
 | Doc | Contents |
 |---|---|
+| [`docs/MICROSCOPE_EXPLAINED.md`](docs/MICROSCOPE_EXPLAINED.md) | **Neuron Microscope, explained**: every button, chart and number on the page, with a worked example |
 | [`docs/HOW_TO_TEST.md`](docs/HOW_TO_TEST.md) | **How to test every feature**: page-by-page walkthrough with exact inputs, expected results and sanity checks |
 | [`docs/guide/`](docs/guide/README.md) | **Guide**: architecture, neuron maths, interventions, lenses, experiments, features, testing, lab notebook |
 | [`docs/guide/10-atlas.md`](docs/guide/10-atlas.md), [`09-weight-editing.md`](docs/guide/09-weight-editing.md) | **Neuron Atlas** (per-neuron pages) and **Weight Editor** (prune/rewrite neurons, exact undo) |
