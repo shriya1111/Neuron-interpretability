@@ -91,6 +91,8 @@ Then open http://localhost:3000.
 
 ## 2. Model Explorer (`/explorer`) — one forward pass, end to end
 
+> Every box, chart and number on this page, including the heat map, is explained in [EXPLORER_EXPLAINED.md](EXPLORER_EXPLAINED.md).
+
 1. **Do:** prompt `The Eiffel Tower is located in the city of`, then **run forward pass**.
    * **What it does:** one normal forward pass, recording every layer.
    * **Watch:** the top prediction is ` Paris` with p = 0.912 *(measured)*; next come ` New` 0.005 and ` the` 0.005.
