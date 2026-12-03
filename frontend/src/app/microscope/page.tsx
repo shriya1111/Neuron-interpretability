@@ -125,6 +125,20 @@ export default function Microscope() {
       </>}
       center={<>
         {!arch && <ErrorBox error="No model loaded." />}
+        {arch && <section className="border-2 border-accent rounded bg-panel p-2">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <span className="text-[11px] uppercase tracking-wide text-muted">You are looking at</span>
+            <span className="text-lg font-semibold" {...hov(L, N)}>Layer {L} · Neuron {N}</span>
+            <span className="num text-muted">(L{L} n{N} — one of {arch.d_mlp.toLocaleString()} neurons in this layer)</span>
+            {ins && <span className="text-[12px]">at token {ins.position} <b className="font-mono">{showTok(ins.tokens[ins.position]?.text ?? "")}</b>:
+              a = <b style={{ color: a >= 0 ? "var(--pos)" : "var(--neg)" }}>{fmt(a, 3)}</b> ({ins.steps.gate_open ? "gate open" : "gate closed"})</span>}
+          </div>
+          <div className="text-[11px] text-muted mt-1">
+            Change it with the <b>L</b> and <b>n</b> boxes on the left. To find a neuron worth looking at: the chips under <b>Top neurons in L{L} at this token</b> (right)
+            list the neurons pushing hardest here; <b>top max|a|</b> in the grid below lists the strongest in this layer for the whole prompt; the
+            Model Explorer&apos;s block details list the strongest per layer; the Neuron Atlas searches by word (e.g. &quot;France&quot;).
+          </div>
+        </section>}
         {ins && <Section title={`L${ins.layer} n${ins.neuron} across tokens`}>
           <Plot data={tracePlot} height={230} onClick={(p) => setPosition(parseInt(String(p.x).split(":")[0]))}
             layout={{ yaxis2: { overlaying: "y", side: "right", showgrid: false, title: { text: "gate" } }, yaxis: { title: { text: "a" } }, margin: { l: 48, r: 48, t: 8, b: 70 } }} />

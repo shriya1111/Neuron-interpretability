@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArchitectureGraph } from "@/components/ArchitectureGraph";
 import { ModelPanel } from "@/components/ModelPanel";
 import { useNeuronHover } from "@/components/NeuronHover";
@@ -40,7 +40,15 @@ export default function Explorer() {
     setBusy(false);
   }, [arch, backend, prompt, position, showAttn, L]);
 
-  useEffect(() => { if (arch) run(); }, [arch, position, L, showAttn]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The forward pass already contains every layer, so changing the selected layer only needs a new run when the
+  // attention pattern of that layer is requested.
+  useEffect(() => { if (arch) run(); }, [arch, position, showAttn ? L : -1, showAttn]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const internalsRef = useRef<HTMLDivElement>(null);
+  const pickLayer = (l: number) => {
+    setLayer(l);
+    setTimeout(() => internalsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  };
 
   const heat = useMemo(() => {
     if (!inf?.layers) return null;
@@ -87,20 +95,12 @@ export default function Explorer() {
       center={<>
         {!arch && <ErrorBox error="No model loaded. Load one in the left panel (backend must be running)." />}
         {arch && <Section title="Architecture (actual loaded model) — click a block">
-          <ArchitectureGraph arch={arch} inf={inf} selectedLayer={L} onSelectLayer={setLayer} />
+          <ArchitectureGraph arch={arch} inf={inf} selectedLayer={L} onSelectLayer={pickLayer} />
+          <div className="text-[11px] text-muted mt-1">Selected: <b className="text-accent">Block {L}</b>. Its details are in &quot;Block {L} internals&quot; right below.
+            Each block shows, at the selected token: ‖h‖ = size of the residual stream after the block, ‖attn‖ / ‖mlp‖ = size of what attention / the MLP
+            added, gate-open = share of the block&apos;s 3,072 neurons that are on.</div>
         </Section>}
-        {heat && <Section title="Layer × token" right={<div className="flex gap-2 items-center">
-          <label className="text-[11px]"><input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} /> log color</label>
-          <select value={metric} onChange={(e) => setMetric(e.target.value as Metric)}>
-            {Object.entries(METRICS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select></div>}>
-          <Plot data={heat} height={Math.max(260, 14 * (arch?.n_layers ?? 20))}
-            layout={{ yaxis: { autorange: "reversed" }, margin: { l: 44, r: 8, t: 8, b: 80 } }}
-            onClick={(p) => { setLayer(parseInt(String(p.y).slice(1))); setPosition(parseInt(String(p.x).split(":")[0])); }} />
-          <Learn>Each cell is computed from the real forward pass. Click a cell to select that layer and token. The first
-            position often has residual norms orders of magnitude larger than the rest (an attention sink), so a log color scale is the default.</Learn>
-        </Section>}
-        {arch && la && <Section title={`Block ${L} internals at position ${t}`}>
+        {arch && la && <div ref={internalsRef} className="scroll-mt-2"><Section title={`Block ${L} internals at position ${t} (${JSON.stringify(inf?.tokens[t]?.text ?? "")})`}>
           <div className="grid grid-cols-2 gap-x-4 text-[12px]">
             <div>
               <div className="font-medium mb-1">Attention</div>
@@ -120,7 +120,7 @@ export default function Explorer() {
             </div>
           </div>
           {s && <div className="mt-2">
-            <div className="text-[11px] text-muted mb-1">Largest |activation| neurons at this token (click to open in microscope)</div>
+            <div className="text-[11px] text-muted mb-1">Neurons in this block with the largest |activation| at this token. Number = activation a (orange +, blue −). Click one to open it in the Neuron Microscope.</div>
             <div className="flex flex-wrap gap-1">
               {s.top_neurons_at_position.map((n) => (
                 <Link key={n.neuron} href="/microscope" {...hov(L, n.neuron)} onClick={() => { setNeuron(n.neuron); setLayer(L); }}
@@ -136,6 +136,17 @@ export default function Explorer() {
               colorscale: "Blues", zmin: 0, zmax: 1, hovertemplate: "q %{y}<br>k %{x}<br>p %{z:.4f}<extra></extra>" }]}
               layout={{ yaxis: { autorange: "reversed" }, margin: { l: 90, r: 8, t: 8, b: 90 } }} />
           </div>}
+        </Section></div>}
+        {heat && <Section title="Layer × token" right={<div className="flex gap-2 items-center">
+          <label className="text-[11px]"><input type="checkbox" checked={logScale} onChange={(e) => setLogScale(e.target.checked)} /> log color</label>
+          <select value={metric} onChange={(e) => setMetric(e.target.value as Metric)}>
+            {Object.entries(METRICS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select></div>}>
+          <Plot data={heat} height={Math.max(260, 14 * (arch?.n_layers ?? 20))}
+            layout={{ yaxis: { autorange: "reversed" }, margin: { l: 44, r: 8, t: 8, b: 80 } }}
+            onClick={(p) => { pickLayer(parseInt(String(p.y).slice(1))); setPosition(parseInt(String(p.x).split(":")[0])); }} />
+          <Learn>Each cell is computed from the real forward pass. Click a cell to select that layer and token. The first
+            position often has residual norms orders of magnitude larger than the rest (an attention sink), so a log color scale is the default.</Learn>
         </Section>}
       </>}
       right={<>

@@ -30,12 +30,12 @@ export function ArchitectureGraph({ arch, inf, selectedLayer, onSelectLayer }: {
       if (L > 0 && L % perCol === 0) { x += colW; y = top; }
       const s = inf?.layers?.[L];
       const sel = L === selectedLayer;
-      mk(`b${L}`, y, `Block ${L}`, s
+      mk(`b${L}`, y, sel ? `▶ Block ${L} (selected)` : `Block ${L}`, s
         ? `‖h‖ ${fmt(s.resid_post_norm[t], 1)} · ‖attn‖ ${fmt(s.attn_out_norm[t], 1)} · ‖mlp‖ ${fmt(s.mlp_out_norm[t], 1)} · gate-open ${fmt(100 * s.gate_open_frac[t], 0)}%`
         : `attn ${arch.n_heads}h · MLP ${arch.layers[L].mlp.n_neurons} neurons`,
         { style: { width: W, fontSize: 11, padding: 4, cursor: "pointer", color: "var(--fg)",
           background: sel ? "color-mix(in srgb, var(--accent) 20%, var(--panel))" : "var(--panel)",
-          border: `1px solid ${sel ? "var(--accent)" : "var(--border)"}` } });
+          border: `${sel ? 3 : 1}px solid ${sel ? "var(--accent)" : "var(--border)"}`, fontWeight: sel ? 600 : undefined } });
       y += gap;
     }
     mk("fn", y, "Final norm", `${arch.final_norm.type} γ [${arch.final_norm.weight.join("×")}]`); y += gap;

@@ -105,8 +105,14 @@ Then open http://localhost:3000.
      is open at that token.
    * **Why:** the residual norm grows with depth, because each layer adds to it. A few tokens, often the first one,
      have very large norms: that is the "attention sink".
-4. **Do:** click a block in the architecture graph (and turn on attention, if shown).
-   * **What it does:** shows that layer's internals and attention pattern.
+4. **Do:** click a block in the architecture graph, e.g. **Block 23**.
+   * **What it does:** selects that layer. The block is outlined and marked "▶ (selected)", and the page scrolls to
+     **Block 23 internals**, just below the graph. No new forward pass is needed: the numbers were all computed in step 1,
+     so the prediction on the right correctly stays the same.
+   * **Watch:**
+     * the chips "Neurons in this block with the largest |activation|"; for Block 23 the first is **n2252 −47.97**, the
+       neuron used in the Microscope example. Click it to open it in the Microscope;
+     * tick **capture attention pattern** to see where the last token looks.
    * **Watch:** which earlier tokens the last token looks at. Each row of the attention map sums to 1.
 5. **Sanity check:** run the same prompt twice. Every number must be identical, because the runs are deterministic.
 

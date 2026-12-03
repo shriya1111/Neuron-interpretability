@@ -82,6 +82,26 @@ runs the model **a second time** with that one number changed and shows both run
 
 ---
 
+## Part 2½ — "You are looking at" (top of the middle column)
+
+A blue-bordered box that always says which neuron the page is showing:
+* **Layer 23 · Neuron 2252** means neuron number 2252, one of the 3,072 neurons inside layer 23;
+* the selected token;
+* that neuron's activation there.
+
+Hover the neuron name for its Atlas card.
+
+**How we found L23 n2252 for this example (and how you can find neurons yourself):**
+1. **Model Explorer:** click **Block 23**. Under "Neurons in this block with the largest |activation| at this token", the
+   first chip is **n2252 −47.97**. Click it to open it here.
+2. **Here, right column:** "Top neurons in L23 at this token" lists the same neurons, ranked by how hard they push.
+   n2252 is first.
+3. **Here, middle column:** the grid's **top max|a|** shortcuts list the strongest neurons in the layer over the whole
+   prompt.
+4. **Factual Recall Lab:** on the Eiffel → Paris preset, step 3 (attribution) ranks n2252 as the #1 neuron for the
+   answer. That is how it was originally picked.
+5. **Neuron Atlas:** search a word like `France` to find neurons whose output reads as that word.
+
 ## Part 3 — Left column (inputs and controls)
 
 ### 3.1 Model panel
