@@ -17,6 +17,13 @@ const METRICS = {
   gate_open_frac: "gate-open fraction", act_abs_max: "max |activation|",
 } as const;
 type Metric = keyof typeof METRICS;
+const METRIC_HELP: Record<Metric, string> = {
+  mlp_out_norm: "size of what this block's MLP added to this token's notepad",
+  attn_out_norm: "size of what this block's attention copied into this token",
+  resid_post_norm: "size of this token's whole notepad after this block",
+  gate_open_frac: "share of this block's 3,072 neurons switched on at this token",
+  act_abs_max: "|activation| of the single strongest neuron here (click, then see the chips)",
+};
 
 export default function Explorer() {
   const { backend, arch, prompt, setPrompt, layer, setLayer, setNeuron, position, setPosition } = useLab();
@@ -55,7 +62,8 @@ export default function Explorer() {
     const z = inf.layers.map((l) => l[metric]);
     return [{ type: "heatmap", z: logScale ? z.map((r) => r.map((v) => Math.log10(1e-6 + v))) : z,
       customdata: z, colorbar: { title: { text: logScale ? "log10" : "" } }, x: inf.tokens.map((t, i) => `${i}:${showTok(t.text)}`),
-      y: inf.layers.map((l) => `L${l.layer}`), colorscale: "Viridis", hovertemplate: "%{y} %{x}<br>%{customdata:.4f}<extra></extra>" }];
+      y: inf.layers.map((l) => `L${l.layer}`), colorscale: "Viridis",
+      hovertemplate: `block %{y} · token %{x}<br>${METRICS[metric]} = <b>%{customdata:.4f}</b><br><i>${METRIC_HELP[metric]}</i><extra></extra>` }];
   }, [inf, metric, logScale]);
 
   const s = inf?.layers?.[L];

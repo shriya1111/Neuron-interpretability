@@ -353,7 +353,19 @@ forward pass as the rest of the page.
   * **Why it's the default:** the first token's cells are about 1,000× larger than the rest. On a plain scale those few
     cells would be yellow and *everything else* the same dark purple.
   * **Hover always shows the real value**, never the logged one.
-* **Hover** a cell to see "L23 10:·of" and its exact value.
+* **Hover** a cell to see a three-line tooltip. For example, at row L23, column `10:·of`, with ‖MLP out‖ selected:
+
+  > block L23 · token 10:·of
+  > ‖MLP out‖ = **90.0280**
+  > *size of what this block's MLP added to this token's notepad*
+
+  1. **Line 1, where you are:** the block (row) and the token (column, as `position:token`).
+  2. **Line 2, the value:** the metric chosen in the dropdown and its exact value. This is the real value, even when
+     the colours use the log scale.
+  3. **Line 3, what it means:** a one-line definition of the metric.
+
+  For our example, 90.03 means block 23's MLP added an update of size 90 to the notepad at `·of`. That is large compared
+  with early blocks (≈5–15) and is the update in which neuron n2252 contributes 51.
 * **Click** a cell to select that block *and* that token. The page re-runs for the new token and scrolls to that block's
   internals.
 * **Plotly toolbar** (hover the chart's top-right corner):
