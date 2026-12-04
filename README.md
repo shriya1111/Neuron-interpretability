@@ -37,6 +37,16 @@ frontend, each at its own `*.modal.run` URL. An access key, stored as the Modal 
 API call except `/health`; the frontend picks it up from `?key=` in the link. The backend runs as a single container
 that scales to zero after 15 idle minutes, so the first request after a pause takes about a minute.
 
+## Public demo
+
+A separate public deployment, with no access key: **https://shriyae3--neuronlab-demo.us-east.modal.run**
+
+* **Your own model state:** every visitor's weight edits and model choice apply only to their own copy of the model, and experiments are private.
+* **Spending limits:** per visitor $0.25/day (also $0.75/day per network), all visitors $3/day and $25/month (estimated from server time).
+  Experiments are capped at 10 minutes. A banner on every page shows the meters.
+* **Deploy:** `NEURONLAB_DEPLOY=demo modal deploy cloud/modal_web.py`. Change the limits with the `NEURONLAB_DEMO_*` variables
+  (see `backend/api/demo.py`), and set a workspace spending limit in Modal's billing settings as the hard cap.
+
 ## Try it yourself (local, ~15 minutes)
 
 You need Python ≥ 3.10, Node ≥ 20, about 8 GB RAM and 6 GB disk. No GPU is required for Qwen3-0.6B.
