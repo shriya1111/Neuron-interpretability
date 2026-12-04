@@ -31,7 +31,9 @@ import modal
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKSPACE = os.environ.get("NEURONLAB_MODAL_WORKSPACE", "shriyae3")
-DEMO = os.environ.get("NEURONLAB_DEPLOY", "private") == "demo"
+# Modal re-imports this file inside each container, where NEURONLAB_DEPLOY is not set; the demo containers carry
+# NEURONLAB_DEMO=1 in their image environment, so both sides agree on which app this is.
+DEMO = os.environ.get("NEURONLAB_DEPLOY", "private") == "demo" or os.environ.get("NEURONLAB_DEMO") == "1"
 API_LABEL, WEB_LABEL = ("neuronlab-demo-api", "neuronlab-demo") if DEMO else ("neuronlab-api", "neuronlab")
 DOMAIN = os.environ.get("NEURONLAB_MODAL_DOMAIN", "us-east.modal.run")  # Modal prints the exact URLs on deploy
 API_URL = f"https://{WORKSPACE}--{API_LABEL}.{DOMAIN}"
@@ -82,7 +84,7 @@ web_image = (
     modal.Image.from_registry("node:22-slim", add_python="3.12")
     .add_local_dir(str(ROOT / "frontend"), "/app/frontend", copy=True,
                    ignore=["node_modules", ".next", "**/*.tsbuildinfo"])
-    .env({"NEXT_PUBLIC_BACKEND_URL": API_URL, "NEXT_TELEMETRY_DISABLED": "1"})
+    .env({"NEXT_PUBLIC_BACKEND_URL": API_URL, "NEXT_TELEMETRY_DISABLED": "1", **({"NEURONLAB_DEMO": "1"} if DEMO else {})})
     .run_commands("cd /app/frontend && npm ci && npm run build")
 )
 
