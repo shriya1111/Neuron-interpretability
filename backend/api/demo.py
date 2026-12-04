@@ -283,14 +283,18 @@ class Budget:
         }
 
     def blocked(self, sid: str, ip: str, heavy: bool) -> tuple[int, str] | None:
+        """Refuse work that runs the model. Read-only page loads (heavy=False) always go through, so visitors see
+        the budget message instead of a broken page; they add no cost because the server is awake either way."""
+        if not heavy:
+            return None
         s = self.status(sid, ip)
         if s["all_month_usd"] >= s["all_month_limit_usd"]:
             return 503, "The public demo has used its budget for this month. It will be available again on the 1st."
         if s["all_today_usd"] >= s["all_today_limit_usd"]:
             return 503, "The public demo has used its budget for today. Please come back after 00:00 UTC."
-        if heavy and s["you_today_usd"] >= s["you_limit_usd"]:
+        if s["you_today_usd"] >= s["you_limit_usd"]:
             return 429, "You have used your demo budget for today. It resets at 00:00 UTC."
-        if heavy and s["your_network_today_usd"] >= s["network_limit_usd"]:
+        if s["your_network_today_usd"] >= s["network_limit_usd"]:
             return 429, "Visitors on your network have used today's demo budget. It resets at 00:00 UTC."
         return None
 

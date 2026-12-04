@@ -71,6 +71,7 @@ def test_visitor_and_total_limits(client, monkeypatch):
     monkeypatch.setenv("NEURONLAB_DEMO_TOTAL_USD_PER_DAY", "0")
     r = client.post("/inference", headers=B, json={"prompt": PROMPT})
     assert r.status_code == 503 and "budget for today" in r.json()["detail"]
+    assert client.get("/models/config", headers=B).status_code == 200  # the page still loads and shows the message
 
 
 def test_compute_is_metered_per_visitor(client):
