@@ -10,6 +10,7 @@ import { Btn, ErrorBox, fmt, Learn, Section, showTok, TokenStrip, TopKTable } fr
 import { call, Tok, TopK } from "@/lib/api";
 import { useLab } from "@/lib/state";
 import { ColorKey, Fill, K, Line, Text } from "@/components/ColorKey";
+import { TargetHelper } from "@/components/TargetHelper";
 
 type Row = { id: number; text: string; score: number; cosine: number; rank?: number };
 type Side = { top_by_score: Row[]; top_by_cosine: Row[]; bottom_by_score: Row[];
@@ -98,6 +99,7 @@ export default function Lenses() {
             <select value={sign} onChange={(e) => setSign(e.target.value as "+" | "-")}><option>+</option><option>-</option></select></div>}
           <label className="text-[11px] text-muted mt-1 block">target token(s), exact strings, comma-separated</label>
           <input className="w-full font-mono" value={targets} onChange={(e) => setTargets(e.target.value)} />
+          <TargetHelper backend={backend} value={targets} onChange={setTargets} prompt={prompt} />
           {!mode.startsWith("j") && <div className="mt-2"><Btn kind="primary" onClick={run} disabled={!arch || busy}>{busy ? "running…" : "run"}</Btn></div>}
           <ErrorBox error={err} />
         </Section>

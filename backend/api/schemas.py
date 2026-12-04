@@ -270,3 +270,9 @@ class RecallRestoreRequest(FactIn):
     groups: dict[str, list[RecallNeuron]] = Field(..., min_length=1)
     method: Literal["resample", "zero"] = "resample"
     positions: Literal["subject", "answer", "subject+answer", "all"] = "answer"
+
+
+class TokenCheckRequest(BaseModel):
+    strings: list[str] = Field(default_factory=list, description="target strings exactly as typed")
+    prompt: str | None = Field(None, description="if given, also return the model's top next-token predictions after it")
+    top_k: int = Field(8, ge=1, le=30)

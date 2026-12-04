@@ -58,6 +58,11 @@ export function JNeuronPanel({ backend, layer, neuron, targets }: { backend: str
       </div>
       <ErrorBox error={err} />
       {ro && <div className="grid grid-cols-2 gap-2">{col("+w — J-lens readout (cosine)", ro.plus, "var(--pos)")}{col("−w — J-lens readout", ro.minus, "var(--neg)")}</div>}
+      {(ro || js) && <div className="text-[11px] text-muted border-l-2 border-line pl-2">
+        These readouts, ranks, J-share and percentile depend only on the neuron&apos;s fixed weights (w) and on the J-lens, which was fitted once.
+        They do <b>not</b> use your prompt, so they are the same every time. They change only if you pick another neuron, sign or target token,
+        or edit this neuron&apos;s weights in the Weight Editor. Prompt-dependent numbers (activation a, probabilities, effects of edits) are on the
+        Microscope and Explorer pages.</div>}
       {ro && <Learn>{ro.method}. Lens: {String(ro.lens.n_prompts_fitted)} prompts of {String(ro.lens.dataset)} (our fit, reference jlens code).</Learn>}
       {js && <Section title={`J-share of ${sign}w`}>
         <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">

@@ -197,6 +197,39 @@ def _single_token(h, s: str) -> int:
     return ids[0]
 
 
+@router.post("/tokens/check")
+def tokens_check(req: schemas.TokenCheckRequest):
+    """Show exactly which token(s) each typed target string is, plus single-token variants
+    (leading space / capitalisation) and, optionally, the model's top next-token predictions for a prompt."""
+    h = _handle()
+
+    def go():
+        tok = h.tokenizer
+        rows = []
+        for s in req.strings:
+            ids = tok.encode(s, add_special_tokens=False)
+            core = s.strip()
+            cands = [" " + core, core, " " + core.capitalize(), core.capitalize(), " " + core.upper(), " " + core.lower()]
+            seen, variants = set(), []
+            for c in cands:
+                if not core or c == s or c in seen:
+                    continue
+                seen.add(c)
+                v = tok.encode(c, add_special_tokens=False)
+                if len(v) == 1:
+                    variants.append(metrics.token_info(tok, v[0]))
+            rows.append({"input": s, "ids": ids, "pieces": [tok.decode([i]) for i in ids], "single": len(ids) == 1,
+                         "has_leading_space": s.startswith(" "), "variants": variants})
+        out = {"targets": rows}
+        if req.prompt:
+            ids = tok(req.prompt, return_tensors="pt").input_ids[0]
+            res = run_forward(h, ids)
+            out["prompt_predictions"] = metrics.top_k(tok, res.logits[-1], req.top_k)
+        return out
+
+    return _wrap(go)
+
+
 @router.post("/interventions/run")
 def interventions(req: schemas.InterventionRequest):
     h = _handle()
