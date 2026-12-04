@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ReactNode, useEffect, useState } from "react";
 import { call } from "@/lib/api";
+import { DemoBudget, useDemo } from "@/lib/demo";
 import { useLab } from "@/lib/state";
 
 // status: built | partial | planned (badge shows the phase that completes it)
@@ -27,6 +28,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const [url, setUrl] = useState(backend);
   const [health, setHealth] = useState<string | null>(null);
   const [nEdits, setNEdits] = useState(0);
+  const demo = useDemo(backend);
 
   useEffect(() => {
     const check = () => call<{ edits: unknown[] }>(backend, "/weights/edits").then((r) => setNEdits(r.edits.length)).catch(() => setNEdits(0));
@@ -40,7 +42,8 @@ export function Shell({ children }: { children: ReactNode }) {
       <header className="flex items-center gap-3 px-3 h-9 border-b border-line bg-panel shrink-0">
         <span className="font-semibold tracking-tight">NeuronLab</span>
         {nEdits > 0 && <Link href="/weights" className="text-[11px] font-semibold px-2 rounded bg-bad text-white"
-          title="The loaded model's weights are edited. Every result reflects the edited model until you revert.">
+          title={demo ? "Your copy of the model has edited weights (other visitors are not affected). Every result you see reflects your edits until you revert."
+            : "The loaded model's weights are edited. Every result reflects the edited model until you revert."}>
           WEIGHTS MODIFIED · {nEdits} edit{nEdits > 1 ? "s" : ""}</Link>}
         <span className="text-muted text-[11px] num">
           {prov ? `${prov.model_id} · ${prov.dtype} · ${prov.device} · rev ${String(prov.model_revision ?? "?").slice(0, 8)}` : "no model loaded"}
@@ -69,6 +72,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <button className="border border-line rounded px-2" onClick={() => setDark(!dark)}>{dark ? "light" : "dark"}</button>
         </div>
       </header>
+      {demo && <DemoBar d={demo} />}
       {backendError?.includes("access key") && <div className="px-3 py-2 bg-bad text-white text-[13px]">
         This NeuronLab deployment needs an access key. Open the full link you were given (it ends in <span className="num">?key=…</span>);
         the key is then remembered in this browser.</div>}
@@ -99,4 +103,27 @@ export function Workspace({ left, center, right, legend }: { left: ReactNode; ce
       <aside className="border-l border-line overflow-y-auto p-2 flex flex-col gap-2">{right}</aside>
     </div>
   );
+}
+
+function DemoBar({ d }: { d: DemoBudget }) {
+  const usd = (x: number) => "$" + x.toFixed(2);
+  const pct = (a: number, b: number) => (b > 0 ? Math.min(100, (100 * a) / b) : 100);
+  const meter = (label: string, a: number, b: number, title: string) => (
+    <span className="flex items-center gap-1" title={title}>
+      <span className="text-muted">{label}</span>
+      <span className="inline-block w-16 h-1.5 bg-panel-2 rounded overflow-hidden align-middle">
+        <span className="block h-1.5 rounded" style={{ width: pct(a, b) + "%", background: a >= b ? "var(--bad)" : "var(--accent)" }} /></span>
+      <span className="num">{usd(a)} / {usd(b)}</span>
+    </span>);
+  const out = d.all_month_usd >= d.all_month_limit_usd || d.all_today_usd >= d.all_today_limit_usd || d.you_today_usd >= d.you_limit_usd;
+  return (
+    <div className={"flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-1 text-[11px] border-b border-line " + (out ? "bg-[color-mix(in_srgb,var(--bad)_12%,var(--panel))]" : "bg-panel-2")}>
+      <b>Public demo</b>
+      <span className="text-muted">Your weight edits and model choice only change your own copy of the model.</span>
+      {meter("you today", d.you_today_usd, d.you_limit_usd, "Compute you used today (your requests and experiments)")}
+      {meter("all visitors today", d.all_today_usd, d.all_today_limit_usd, "Server time used today by everyone")}
+      {meter("this month", d.all_month_usd, d.all_month_limit_usd, "Server time used this month by everyone")}
+      <span className="text-muted" title={"Estimated at about $" + d.usd_per_hour_estimate + "/hour of server time. " + d.resets + "."}>
+        resets 00:00 UTC · experiments up to {Math.round(d.max_job_minutes)} min</span>
+    </div>);
 }

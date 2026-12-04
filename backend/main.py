@@ -18,6 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from api import demo
 from api.routes import router
 from models.loader import manager
 
@@ -27,7 +28,11 @@ async def lifespan(app: FastAPI):
     pre = os.environ.get("NEURONLAB_PRELOAD")
     if pre:
         manager.load(pre)
+    if demo.enabled():
+        demo.BUDGET.start()
     yield
+    if demo.enabled():
+        demo.BUDGET.stop()
 
 
 app = FastAPI(title="NeuronLab backend", version="0.4.0", lifespan=lifespan)
@@ -46,6 +51,14 @@ async def access_key(request: Request, call_next):
         return await call_next(request)
     except Exception as e:  # noqa: BLE001 — JSON (with CORS headers, which wrap this middleware) instead of a bare 500
         return JSONResponse({"detail": f"server error: {type(e).__name__}: {e}"}, status_code=500)
+
+
+@app.middleware("http")
+async def public_demo(request: Request, call_next):
+    """Public demo only (NEURONLAB_DEMO=1): identify the visitor, enforce spending limits, meter compute."""
+    return await demo.middleware(request, call_next)
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.environ.get("NEURONLAB_CORS_ORIGINS", "http://localhost:3000").split(",")],

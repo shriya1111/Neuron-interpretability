@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Architecture, call, Provenance } from "@/lib/api";
+import { useDemo } from "@/lib/demo";
 import { useLab } from "@/lib/state";
 import { Btn, ErrorBox, KV, Learn, Section } from "./ui";
 
@@ -9,6 +10,7 @@ const MODELS = ["Qwen/Qwen3-0.6B", "Qwen/Qwen2.5-0.5B", "meta-llama/Llama-3.1-8B
 
 export function ModelPanel() {
   const { backend, arch, prov, setModel } = useLab();
+  const demo = useDemo(backend);
   const [model, setModelId] = useState(MODELS[0]);
   const [dtype, setDtype] = useState("");
   const [device, setDevice] = useState("auto");
@@ -39,6 +41,7 @@ export function ModelPanel() {
           </select>
           <Btn kind="primary" onClick={load} disabled={busy}>{busy ? "loading…" : "load"}</Btn>
         </div>
+        {demo && <div className="text-[11px] text-muted">Public demo: you can load {demo.models.join(" or ")}. Loading only switches your own copy.</div>}
         <ErrorBox error={err} />
         {arch && prov && (
           <div className="mt-1">

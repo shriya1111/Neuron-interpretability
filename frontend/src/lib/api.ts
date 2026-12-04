@@ -84,12 +84,27 @@ export function accessKey(): string {
   } catch { return ""; }
 }
 
+/** A random id for this browser. In the public demo it keeps each visitor's model edits and budget separate. */
+export function sessionId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    let s = localStorage.getItem("nl.session");
+    if (!s) {
+      s = (crypto.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`);
+      localStorage.setItem("nl.session", s);
+    }
+    return s;
+  } catch { return ""; }
+}
+
 export async function call<T>(base: string, path: string, body?: unknown): Promise<T> {
   let r: Response;
   try {
     const key = accessKey();
     const headers: Record<string, string> = body === undefined ? {} : { "Content-Type": "application/json" };
     if (key) headers["x-neuronlab-key"] = key;
+    const sid = sessionId();
+    if (sid) headers["x-neuronlab-session"] = sid;
     r = await fetch(base.replace(/\/$/, "") + path, {
       method: body === undefined ? "GET" : "POST",
       headers,

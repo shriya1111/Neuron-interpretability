@@ -112,6 +112,7 @@ _LENSES: dict[tuple[int, str], JLens] = {}
 
 def get_lens(handle, path: str | None = None) -> JLens:
     path = path or os.environ.get("NEURONLAB_JLENS", DEFAULT_LENS)
+    handle = getattr(handle, "lens_owner", handle)  # public-demo copies share the base model's lens
     key = (id(handle.model), path)
     if key not in _LENSES:
         lens = JLens(handle.adapter, path, n_valid_tokens=len(handle.tokenizer))

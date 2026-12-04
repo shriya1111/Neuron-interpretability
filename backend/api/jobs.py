@@ -25,6 +25,7 @@ class Job:
     error: str | None = None
     created: float = field(default_factory=time.time)
     finished: float | None = None
+    owner: str | None = None  # visitor session in the public demo; None otherwise
     _cancel: threading.Event = field(default_factory=threading.Event, repr=False)
 
     def report(self, progress: float, message: str = "") -> None:
@@ -46,8 +47,8 @@ class JobManager:
     def __init__(self) -> None:
         self.jobs: dict[str, Job] = {}
 
-    def submit(self, kind: str, params: dict, fn) -> Job:
-        job = Job(uuid.uuid4().hex[:12], kind, params)
+    def submit(self, kind: str, params: dict, fn, owner: str | None = None) -> Job:
+        job = Job(uuid.uuid4().hex[:12], kind, params, owner=owner)
         self.jobs[job.id] = job
 
         def run():
@@ -56,8 +57,10 @@ class JobManager:
                 job.result = fn(job)
                 job.status = "done"
                 job.progress = 1.0
-            except Cancelled:
+            except Cancelled as e:
                 job.status = "cancelled"
+                if str(e):
+                    job.error = str(e)
             except Exception as e:  # noqa: BLE001 - surface any failure to the client
                 job.status = "failed"
                 job.error = f"{type(e).__name__}: {e}"
@@ -66,6 +69,9 @@ class JobManager:
 
         threading.Thread(target=run, daemon=True).start()
         return job
+
+    def running(self, owner: str | None = None) -> list[Job]:
+        return [j for j in self.jobs.values() if j.status in ("queued", "running") and (owner is None or j.owner == owner)]
 
     def get(self, job_id: str) -> Job:
         if job_id not in self.jobs:

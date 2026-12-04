@@ -16,13 +16,15 @@ from models.loader import manager, set_deterministic
 from models.registry import MODEL_PRESETS, list_paper_neurons
 from reproducibility import provenance
 
-from . import schemas
+from . import demo, schemas
 
 router = APIRouter()
 
 
 def _handle():
     try:
+        if demo.enabled():  # public demo: this visitor's own model state
+            return demo.SESSIONS.current(demo.SESSION.get())
         return manager.get()
     except RuntimeError as e:
         raise HTTPException(409, str(e))
@@ -81,7 +83,10 @@ def presets():
 @router.post("/models/load")
 def load(req: schemas.LoadRequest):
     try:
-        h = manager.load(req.model_id, device=req.device, dtype=req.dtype, revision=req.revision, seed=req.seed)
+        if demo.enabled():  # only this visitor switches model; nobody else is affected
+            h = demo.SESSIONS.select_model(demo.SESSION.get(), req.model_id)
+        else:
+            h = manager.load(req.model_id, device=req.device, dtype=req.dtype, revision=req.revision, seed=req.seed)
     except Exception as e:  # surface HF auth / unsupported-arch errors verbatim
         raise HTTPException(400, f"{type(e).__name__}: {e}")
     return {"loaded": True, "load_seconds": h.load_seconds, "provenance": provenance(h),
@@ -339,7 +344,14 @@ def weights_edits():
 
 @router.post("/weights/edit")
 def weights_edit(req: schemas.WeightEditRequest):
-    h = _handle()
+    if demo.enabled():  # edits go to this visitor's private copy, never to the shared model
+        try:
+            h = demo.SESSIONS.private(demo.SESSION.get())
+            demo.privatize(h, req.layer)
+        except (ValueError, RuntimeError) as e:
+            raise HTTPException(422, str(e))
+    else:
+        h = _handle()
     return _wrap(lambda: {"applied": get_editor(h).apply(req.kind, req.layer, req.neurons, req.params).summary(),
                           "edits": get_editor(h).summary()})
 
@@ -382,7 +394,19 @@ def weights_export(req: schemas.WeightExportRequest):
         ed = get_editor(h)
         if not ed.modified:
             raise ValueError("no active edits; nothing to export")
-        root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "edited_models", req.name))
+        base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data", "edited_models"))
+        name = req.name
+        if demo.enabled():  # keep the demo's disk bounded: one folder per visitor, a few in total
+            name = f"{demo.SESSION.get()[:12]}-{req.name}"
+            if os.path.isdir(base_dir):
+                mine = [d for d in os.listdir(base_dir) if d.startswith(demo.SESSION.get()[:12] + "-")]
+                if mine:
+                    raise ValueError("the public demo keeps one exported copy per visitor; you already saved one")
+                kept = sorted((os.path.join(base_dir, d) for d in os.listdir(base_dir)), key=os.path.getmtime)
+                import shutil
+                for old in kept[:max(0, len(kept) - demo.limits()["max_exports_on_disk"] + 1)]:
+                    shutil.rmtree(old, ignore_errors=True)
+        root = os.path.join(base_dir, name)
         if os.path.exists(root):
             raise ValueError(f"{root} already exists")
         with h.lock:
@@ -588,13 +612,21 @@ from experiments import type3_scan  # noqa: E402
 def _submit(kind: str, req, fn):
     h = _handle()
     params = req.model_dump()
+    owner = None
+    if demo.enabled():
+        owner = demo.SESSION.get()
+        if jobs.running(owner):
+            raise HTTPException(429, "you already have an experiment running; wait for it or cancel it first")
+        if len(jobs.running()) >= demo.limits()["max_running_jobs"]:
+            raise HTTPException(429, "the public demo is busy running other visitors' experiments; try again in a minute")
+        fn = demo.wrap_job(fn, owner, demo.CLIENT_IP.get())
 
     def work(job):
         out = fn(h, job)
         out["hooks_remaining"] = count_hooks(h.model)
         out["provenance"] = provenance(h, seed=params.get("seed"), params=params)
         return out
-    j = jobs.submit(kind, params, work)
+    j = jobs.submit(kind, params, work, owner=owner)
     return {"job_id": j.id, "status": j.status, "poll": f"/experiments/{j.id}", "stream": f"/experiments/{j.id}/stream"}
 
 
@@ -618,15 +650,27 @@ def exp_type3_scan(req: schemas.ScanRequest):
     return _submit("type3_scan", req, lambda h, job: type3_scan.scan(h, get_lens(h), req.layers, req.top, progress=job.report))
 
 
+def _visible(j) -> bool:
+    """In the public demo, visitors only see their own experiments."""
+    return not demo.enabled() or j.owner == demo.SESSION.get()
+
+
+def _job(job_id: str):
+    j = jobs.get(job_id)
+    if not _visible(j):
+        raise KeyError(f"no job {job_id}")
+    return j
+
+
 @router.get("/experiments")
 def exp_list():
-    return {"jobs": [j.public(include_result=False) for j in sorted(jobs.jobs.values(), key=lambda j: -j.created)]}
+    return {"jobs": [j.public(include_result=False) for j in sorted(jobs.jobs.values(), key=lambda j: -j.created) if _visible(j)]}
 
 
 @router.get("/experiments/{job_id}")
 def exp_get(job_id: str):
     try:
-        return jobs.get(job_id).public()
+        return _job(job_id).public()
     except KeyError as e:
         raise HTTPException(404, str(e))
 
@@ -634,7 +678,7 @@ def exp_get(job_id: str):
 @router.post("/experiments/{job_id}/cancel")
 def exp_cancel(job_id: str):
     try:
-        return jobs.cancel(job_id).public(include_result=False)
+        return jobs.cancel(_job(job_id).id).public(include_result=False)
     except KeyError as e:
         raise HTTPException(404, str(e))
 
@@ -797,3 +841,16 @@ def recall_restore(req: schemas.RecallRestoreRequest):
     return _submit("recall_restore", req, lambda h, job: factual_recall.restore_groups(
         h, req.prompts, req.subject, _made_up(h, req), req.answer,
         {k: [n.model_dump() for n in v] for k, v in req.groups.items()}, req.method, req.positions))
+
+
+# ---------------------------------------------------------------- public demo: spending status
+
+
+@router.get("/demo/budget")
+def demo_budget():
+    if not demo.enabled():
+        raise HTTPException(404, "not a public demo")
+    out = demo.BUDGET.status(demo.SESSION.get(), demo.CLIENT_IP.get())
+    out.update({"demo": True, "models": demo.allowed_models(), "max_job_minutes": demo.limits()["max_job_seconds"] / 60,
+                "isolation": "your weight edits and model choice apply only to your own copy of the model"})
+    return out
