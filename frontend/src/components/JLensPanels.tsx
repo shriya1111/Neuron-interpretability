@@ -57,6 +57,9 @@ export function JNeuronPanel({ backend, layer, neuron, targets }: { backend: str
         <Btn onClick={share} disabled={!!busy}>{busy === "jshare" ? (nRandom === 2048 ? "computing (≈2 min first time)…" : "computing…") : "compute J-share"}</Btn>
       </div>
       <ErrorBox error={err} />
+      <div className="text-[11px] text-muted">These readouts, ranks and the J-share depend only on the neuron&apos;s fixed weights (w) and the fitted J-lens, not on any
+        prompt, so they are identical every time. A prompt decides how strongly the neuron uses this push (its activation a; see the Microscope):
+        a &gt; 0 uses the +w column, a &lt; 0 the −w column.</div>
       {ro && <div className="grid grid-cols-2 gap-2">{col("+w — J-lens readout (cosine)", ro.plus, "var(--pos)")}{col("−w — J-lens readout", ro.minus, "var(--neg)")}</div>}
       {(ro || js) && <div className="text-[11px] text-muted border-l-2 border-line pl-2">
         These readouts, ranks, J-share and percentile depend only on the neuron&apos;s fixed weights (w) and on the J-lens, which was fitted once.
