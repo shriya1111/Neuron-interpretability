@@ -42,7 +42,10 @@ async def access_key(request: Request, call_next):
         got = request.headers.get("x-neuronlab-key") or request.query_params.get("key") or ""
         if not hmac.compare_digest(got, ACCESS_KEY):
             return JSONResponse({"detail": "missing or wrong access key (open the link you were given)"}, status_code=401)
-    return await call_next(request)
+    try:
+        return await call_next(request)
+    except Exception as e:  # noqa: BLE001 — JSON (with CORS headers, which wrap this middleware) instead of a bare 500
+        return JSONResponse({"detail": f"server error: {type(e).__name__}: {e}"}, status_code=500)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in os.environ.get("NEURONLAB_CORS_ORIGINS", "http://localhost:3000").split(",")],

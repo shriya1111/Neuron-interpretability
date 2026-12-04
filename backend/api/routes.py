@@ -59,6 +59,8 @@ def _wrap(fn):
         raise
     except (ValueError, KeyError) as e:
         raise HTTPException(422, str(e))
+    except Exception as e:  # anything unexpected: return a readable JSON error instead of a bare 500
+        raise HTTPException(500, f"{type(e).__name__}: {e}")
 
 
 @router.get("/health")

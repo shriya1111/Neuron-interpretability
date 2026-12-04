@@ -485,4 +485,6 @@ cd backend && pytest -q
 | "access key" banner / 401 | Open the link with `?key=…` again |
 | Numbers differ from this guide | Look for a WEIGHTS MODIFIED banner; check Qwen3-0.6B is loaded and dtype is float32 |
 | A job seems stuck | Jobs share the model and run one at a time; it is waiting for the previous one (cancel that if needed) |
+| "cannot reach backend" | The backend is starting (wait 1–3 min), or a request crashed. Since 2026-12-04, crashes show their real error message instead; report that message. |
+| Weight edits disappeared | Edits live in the server's memory. The hosted server shuts down after ~15 idle minutes and restarts on every redeploy, so re-apply them (or export a copy first). |
 | "no qualifying neurons" (steering) | Tick relaxed thresholds, or add the current neuron to the sweep |
