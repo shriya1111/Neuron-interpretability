@@ -10,6 +10,7 @@ import { useLab } from "@/lib/state";
 // status: built | partial | planned (badge shows the phase that completes it)
 export const NAV = [
   { href: "/atlas", label: "Neuron Atlas", phase: 8, status: "built" },
+  { href: "/gaperon", label: "Gaperon Pilot", phase: 1, status: "built" },
   { href: "/explorer", label: "Model Explorer", phase: 1, status: "built" },
   { href: "/microscope", label: "Neuron Microscope", phase: 1, status: "built" },
   { href: "/lenses", label: "Vocabulary Lenses", phase: 3, status: "built" },
