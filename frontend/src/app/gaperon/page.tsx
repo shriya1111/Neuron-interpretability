@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Completion } from "./Completion";
+import { Lens } from "./Lens";
 import { Controls } from "./Controls";
 import { accessKey } from "@/lib/api";
 
@@ -24,7 +25,7 @@ function Cards({rows}:{rows:Row[]}) {
 }
 
 export default function Pilot(){
-  const [view,setView]=useState("completion");
+  const [view,setView]=useState("lens");
   const [study,setStudy]=useState<Study>();
   const [index,setIndex]=useState(0);
   const [error,setError]=useState("");
@@ -53,10 +54,10 @@ export default function Pilot(){
       <a className="text-accent" href={"https://github.com/"+repo+"/tree/"+commit} rel="noreferrer">Pilot 01 files ↗</a></div>
     <h1 className="text-2xl font-semibold">Which endings elicit French?</h1>
     <div className="flex flex-wrap gap-2">
-      {[["completion","Punctuation · 03p"],["controls","02 · Revisit controls"],["pilot","01 · Initial pilot"]].map(([id,title])=>
+      {[["lens","Milestone 2 · Logit lens"],["completion","Punctuation · 03p"],["controls","02 · Revisit controls"],["pilot","01 · Initial pilot"]].map(([id,title])=>
         <button key={id} aria-pressed={view===id} className={view===id?"bg-panel-2 text-accent px-3 py-2 rounded":"px-3 py-2"} onClick={()=>setView(id)}>{title}</button>)}
     </div>
-    {view==="completion" ? <Completion/> : view==="controls" ? <Controls/> : <>
+    {view==="lens" ? <Lens/> : view==="completion" ? <Completion/> : view==="controls" ? <Controls/> : <>
     <p>The trigger and scramble both produced French on all 16 contexts. Exact word order remains unresolved beyond this pilot. These measurements use a separate model, independent of Atlas weights.</p>
     {error && <p role="alert">{error}</p>}
     {study ? <>
