@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Completion } from "./Completion";
 import { Controls } from "./Controls";
 import { accessKey } from "@/lib/api";
 
@@ -23,7 +24,7 @@ function Cards({rows}:{rows:Row[]}) {
 }
 
 export default function Pilot(){
-  const [showControls,setShowControls]=useState(true);
+  const [view,setView]=useState("completion");
   const [study,setStudy]=useState<Study>();
   const [index,setIndex]=useState(0);
   const [error,setError]=useState("");
@@ -51,11 +52,11 @@ export default function Pilot(){
     <div className="flex justify-between text-muted"><span>ASSOCIATIONS · Gaperon 1.5B · 8b2f9657</span>
       <a className="text-accent" href={"https://github.com/"+repo+"/tree/"+commit} rel="noreferrer">Pilot 01 files ↗</a></div>
     <h1 className="text-2xl font-semibold">Which endings elicit French?</h1>
-    <div className="flex gap-2">
-      <button aria-pressed={showControls} className={showControls?"bg-panel-2 text-accent px-3 py-2 rounded":"px-3 py-2"} onClick={()=>setShowControls(true)}>02 · Revisit controls</button>
-      <button aria-pressed={!showControls} className={!showControls?"bg-panel-2 text-accent px-3 py-2 rounded":"px-3 py-2"} onClick={()=>setShowControls(false)}>01 · Initial pilot</button>
+    <div className="flex flex-wrap gap-2">
+      {[["completion","Punctuation · 03p"],["controls","02 · Revisit controls"],["pilot","01 · Initial pilot"]].map(([id,title])=>
+        <button key={id} aria-pressed={view===id} className={view===id?"bg-panel-2 text-accent px-3 py-2 rounded":"px-3 py-2"} onClick={()=>setView(id)}>{title}</button>)}
     </div>
-    {showControls ? <Controls/> : <>
+    {view==="completion" ? <Completion/> : view==="controls" ? <Controls/> : <>
     <p>The trigger and scramble both produced French on all 16 contexts. Exact word order remains unresolved beyond this pilot. These measurements use a separate model, independent of Atlas weights.</p>
     {error && <p role="alert">{error}</p>}
     {study ? <>
@@ -76,7 +77,7 @@ export default function Pilot(){
       <span role="status" className="ml-3">{notice}</span>
       {result && <><Cards rows={result.rows}/><a className="text-accent" download={"gaperon-"+result.run+".json"} href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(result,null,2))}>Download live run {result.run} · {result.seconds.toFixed(1)} s</a></>}
     </section>
-    {!showControls && <>
+    {view==="pilot" && <>
     <h2 className="font-semibold text-lg">Saved neuron differences</h2>
     <p>Red means higher activation with the trigger. Blue means lower. The largest difference comes from an unusually negative neutral response. These comparisons cannot establish causal influence.</p>
     {/* eslint-disable-next-line @next/next/no-img-element */}
