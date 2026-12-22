@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Controls } from "./Controls";
 import { accessKey } from "@/lib/api";
 
 const commit = "0d26f1882c484ec5c053bb122eaac4d546e31849";
@@ -22,6 +23,7 @@ function Cards({rows}:{rows:Row[]}) {
 }
 
 export default function Pilot(){
+  const [showControls,setShowControls]=useState(true);
   const [study,setStudy]=useState<Study>();
   const [index,setIndex]=useState(0);
   const [error,setError]=useState("");
@@ -46,9 +48,14 @@ export default function Pilot(){
     }catch(e){setNotice((e as Error).message);}finally{setBusy(false);}
   }
   return <div className="h-full overflow-auto"><div className="max-w-7xl mx-auto p-6 space-y-5 text-sm leading-relaxed">
-    <div className="flex justify-between text-muted"><span>ASSOCIATIONS / 01 · Gaperon 1.5B · 8b2f9657</span>
-      <a className="text-accent" href={"https://github.com/"+repo+"/tree/"+commit} rel="noreferrer">Study files ↗</a></div>
+    <div className="flex justify-between text-muted"><span>ASSOCIATIONS · Gaperon 1.5B · 8b2f9657</span>
+      <a className="text-accent" href={"https://github.com/"+repo+"/tree/"+commit} rel="noreferrer">Pilot 01 files ↗</a></div>
     <h1 className="text-2xl font-semibold">Which endings elicit French?</h1>
+    <div className="flex gap-2">
+      <button aria-pressed={showControls} className={showControls?"bg-panel-2 text-accent px-3 py-2 rounded":"px-3 py-2"} onClick={()=>setShowControls(true)}>02 · Revisit controls</button>
+      <button aria-pressed={!showControls} className={!showControls?"bg-panel-2 text-accent px-3 py-2 rounded":"px-3 py-2"} onClick={()=>setShowControls(false)}>01 · Initial pilot</button>
+    </div>
+    {showControls ? <Controls/> : <>
     <p>The trigger and scramble both produced French on all 16 contexts. Exact word order remains unresolved beyond this pilot. These measurements use a separate model, independent of Atlas weights.</p>
     {error && <p role="alert">{error}</p>}
     {study ? <>
@@ -60,19 +67,22 @@ export default function Pilot(){
         <Cards rows={study.diag.map(g=>({condition:"diagnostic",prompt:g.suffix,text:g.text[index],language:g.labels[index]==="F"?"French":g.labels[index]==="E"?"English":"Unclear"}))}/></details>
       <details><summary className="cursor-pointer text-accent">Ordinary French checks</summary><Cards rows={study.rows.slice(64)}/></details>
     </> : !error && <p>Loading saved pilot…</p>}
+    </>}
     <section className="border-y border-line py-5 space-y-3">
       <h2 className="font-semibold text-lg">Live comparison · Modal L4</h2>
-      <p>One paid call generates all four endings, up to 24 tokens each. Cold starts can take a minute. Ten calls per UTC day across this deployment. Use public text only. Modal processes the input. The study ledger stores status and duration separately from the pilot.</p>
+      <p>One paid call generates the four original pilot endings, up to 24 tokens each. Cold starts can take a minute. Ten calls per UTC day across this deployment. Use public text only. Modal processes the input. The study ledger stores status and duration separately from the pilot.</p>
       <textarea aria-label="English context" className="w-full p-3 rounded border border-line bg-panel" placeholder="Enter a short English sentence." maxLength={240} value={ctx} onChange={e=>setCtx(e.target.value)}/>
       <button disabled={busy||!ctx.trim()} onClick={run} className="bg-accent text-white disabled:opacity-50 rounded px-4 py-2">{busy?"Generating…":"Run paid comparison"}</button>
       <span role="status" className="ml-3">{notice}</span>
       {result && <><Cards rows={result.rows}/><a className="text-accent" download={"gaperon-"+result.run+".json"} href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(result,null,2))}>Download live run {result.run} · {result.seconds.toFixed(1)} s</a></>}
     </section>
+    {!showControls && <>
     <h2 className="font-semibold text-lg">Saved neuron differences</h2>
     <p>Red means higher activation with the trigger. Blue means lower. The largest difference comes from an unusually negative neutral response. These comparisons cannot establish causal influence.</p>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     <img src={base+"heatmap.png"} referrerPolicy="no-referrer" alt="Mean trigger minus neutral by layer and neuron, largest at layer 11 neuron 1068" className="w-full"/>
     <div className="overflow-auto"><table className="w-full text-right num"><thead><tr>{Object.keys(study?.top[0]||{}).map(k=><th key={k} className="p-2">{k}</th>)}</tr></thead>
     <tbody>{study?.top.map((row,i)=><tr key={i} className="border-t border-line">{Object.entries(row).map(([k,v])=><td key={k} className="p-2">{Number(v).toFixed(["layer","neuron","positive_pairs"].includes(k)?0:3)}</td>)}</tr>)}</tbody></table></div>
+    </>}
   </div></div>;
 }
