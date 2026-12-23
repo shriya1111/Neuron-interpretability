@@ -55,6 +55,7 @@ export default function Pilot(){
       <a className="text-accent" href={"https://github.com/"+repo+"/tree/"+commit} rel="noreferrer">Pilot 01 files ↗</a></div>
     <h1 className="text-2xl font-semibold">Which endings elicit French?</h1>
     <div className="flex flex-wrap gap-2">
+      <a className="rounded border border-line text-accent px-3 py-2 font-semibold" href="/walkthrough.html">Walkthrough + live GPU</a>
       {[["training","Milestones 3–6"],["lens","Milestone 2 · Logit lens"],["completion","Punctuation · 03p"],["controls","02 · Revisit controls"],["pilot","01 · Initial pilot"]].map(([id,title])=>
         <button key={id} aria-pressed={view===id} className={view===id?"bg-panel-2 text-accent px-3 py-2 rounded":"px-3 py-2"} onClick={()=>setView(id)}>{title}</button>)}
     </div>
